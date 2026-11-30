@@ -1,16 +1,60 @@
 import { describe, expect, it } from 'vitest';
-import type { SignedVoiceKeyEnvelope } from '@alparts/shared';
-import { serializeVoiceKeyEnvelope } from '@alparts/shared';
+import type { SignedVoiceCallKey, SignedVoiceKeyEnvelope, VoiceKeyWrapContext } from '@alparts/shared';
+import { serializeVoiceCallKey, serializeVoiceKeyEnvelope, serializeVoiceKeyWrapInfo } from '@alparts/shared';
 import { VoiceFrameKeys, type VoiceKeyPeer } from './voice-frame-keys';
 import { VoiceFrameCrypto } from './voice-frame-transform';
 import { deriveSFrameKey } from './sframe';
 
 const CHANNEL = '00000000-0000-4000-8000-0000000000c1';
 
+/** A participant with the call key its device signed for this call. */
+const peerOf = (name: string): VoiceKeyPeer => {
+  const peer = { participantId: `p-${name}`, userId: `u-${name}`, deviceId: `d-${name}` };
+  return { ...peer, callKey: signedCallKey(peer, `call-key-${name}`) };
+};
+
+/** Signing is modelled by naming the signer: only `deviceId` makes this signature. */
+const callKeyStatement = (peer: { participantId: string; deviceId: string }, publicKey: string): SignedVoiceCallKey => ({
+  type: 'voice-call-key', channelId: CHANNEL, participantId: peer.participantId, deviceId: peer.deviceId, publicKey,
+});
+const signedCallKey = (peer: { participantId: string; deviceId: string }, publicKey: string, signer = peer.deviceId) => ({
+  publicKey,
+  signature: `${signer}:${serializeVoiceCallKey(callKeyStatement(peer, publicKey))}`,
+});
+const verifyCallKey = async (callKey: SignedVoiceCallKey, signature: string, identityKey: string) => (
+  identityKey === `identity-${callKey.deviceId}` && signature === `${callKey.deviceId}:${serializeVoiceCallKey(callKey)}`
+);
+
+/** A short stand-in for what a wrapped key is bound to. */
+const contextTag = (context: VoiceKeyWrapContext) => {
+  let hash = 5381;
+  for (const character of serializeVoiceKeyWrapInfo(context)) hash = (hash * 33 + character.charCodeAt(0)) >>> 0;
+  return hash.toString(16).padStart(8, '0');
+};
+
+/**
+ * A wrapped key of the real size (80 bytes): the key, then the call key it
+ * is for and the context it was made for. It opens only for the holder of
+ * that call key, in that context.
+ */
+function wrap(key: Uint8Array, recipientCallKey: string, context: VoiceKeyWrapContext): string {
+  const label = new TextEncoder().encode(`${recipientCallKey}|${contextTag(context)}`.padEnd(48, '.'));
+  if (key.length !== 32 || label.length !== 48) throw new Error('cannot model this wrapped key');
+  return btoa(String.fromCharCode(...key, ...label));
+}
+
+function unwrap(wrapped: string, ownCallKey: string, context: VoiceKeyWrapContext): Uint8Array {
+  const bytes = Uint8Array.from(atob(wrapped), (character) => character.charCodeAt(0));
+  const label = new TextDecoder().decode(bytes.subarray(32)).replace(/\.+$/, '');
+  if (label !== `${ownCallKey}|${contextTag(context)}`) throw new Error('not for this participant or context');
+  return bytes.slice(0, 32);
+}
+
 /**
  * A call between in-memory clients. Wrapping and signing are modelled by
- * tagging the key with its recipient device and the envelope with its signer;
- * the relay is the server, which tests can make drop or replay messages.
+ * tagging the key with the call key it is for and its context, and the
+ * envelope with its signer; the relay is the server, which tests can make
+ * drop or replay messages.
  */
 class Call {
   readonly clients = new Map<string, Client>();
@@ -79,8 +123,8 @@ class Client {
   sendKey: { keyId: number; key: string } | null = null;
 
   constructor(call: Call, readonly name: string) {
-    this.peer = { participantId: `p-${name}`, userId: `u-${name}`, deviceId: `d-${name}` };
-    const self = { channelId: CHANNEL, ...this.peer };
+    this.peer = peerOf(name);
+    const self = { channelId: CHANNEL, participantId: this.peer.participantId, userId: this.peer.userId, deviceId: this.peer.deviceId };
     this.keys = new VoiceFrameKeys(self, {
       randomKey: () => crypto.getRandomValues(new Uint8Array(32)),
       randomKeyId: () => call.keyId(),
@@ -88,12 +132,9 @@ class Client {
         userId: `u-${deviceId.slice(2)}`,
         identityKey: `identity-${deviceId}`,
       }])),
-      wrapKey: async (key, identityKey) => btoa(`${identityKey}|${[...key].join(',')}|`.padEnd(120, '.')),
-      unwrapKey: async (wrapped) => {
-        const [recipient, bytes] = atob(wrapped).split('|');
-        if (recipient !== `identity-${this.peer.deviceId}`) throw new Error('not for this device');
-        return Uint8Array.from(bytes!.split(',').map(Number));
-      },
+      verifyCallKey,
+      wrapKey: async (key, recipientCallKey, context) => wrap(key, recipientCallKey, context),
+      unwrapKey: async (wrapped, context) => unwrap(wrapped, this.peer.callKey!.publicKey, context),
       sign: async (envelope) => `${envelope.senderDeviceId}:${serializeVoiceKeyEnvelope(envelope)}`,
       verify: async (envelope, signature, identityKey) => (
         identityKey === `identity-${envelope.senderDeviceId}` && signature === `${envelope.senderDeviceId}:${serializeVoiceKeyEnvelope(envelope)}`
@@ -218,13 +259,40 @@ describe('call frame keys (formal model M8k)', () => {
   it('refuses keys from someone who is not in the call', async () => {
     const call = new Call();
     const a = await call.join('a');
-    const outsider: SignedVoiceKeyEnvelope = {
-      type: 'voice-key', sequence: 1, channelId: CHANNEL,
+    const context = {
+      channelId: CHANNEL,
       senderParticipantId: 'p-z', senderDeviceId: 'd-z',
       targetParticipantId: a.peer.participantId, targetDeviceId: a.peer.deviceId,
-      keyId: 77, wrappedKey: btoa(`identity-d-a|${Array.from({ length: 32 }, () => 1).join(',')}|`.padEnd(120, '.')),
+      keyId: 77,
+    };
+    const outsider: SignedVoiceKeyEnvelope = {
+      type: 'voice-key', sequence: 1, ...context,
+      wrappedKey: wrap(new Uint8Array(32).fill(1), a.peer.callKey!.publicKey, context),
     };
     expect(await a.keys.receive(outsider, `d-z:${serializeVoiceKeyEnvelope(outsider)}`)).toBe(false);
+  });
+
+  it('opens a wrapped key only as the key of the sender and key id it was made for', async () => {
+    const call = new Call();
+    const a = await call.join('a');
+    const b = await call.join('b');
+    const c = await call.join('c');
+    const lastToB = (sender: Client) => {
+      const sent = call.relayed.map((message) => message.envelope).filter((envelope) => (
+        envelope.senderParticipantId === sender.peer.participantId && envelope.targetParticipantId === b.peer.participantId
+      ));
+      return sent[sent.length - 1]!;
+    };
+    const fromA = lastToB(a);
+    const lastFromC = lastToB(c);
+    // c copies the key a wrapped for b into a message of its own, correctly signed by c.
+    const copied: SignedVoiceKeyEnvelope = { ...lastFromC, sequence: lastFromC.sequence + 1, keyId: 501, wrappedKey: fromA.wrappedKey };
+    expect(await b.keys.receive(copied, `d-c:${serializeVoiceKeyEnvelope(copied)}`)).toBe(false);
+    expect([...b.installed.keys()]).not.toContain(501);
+    // The same under a's key id still does not open as c's.
+    const sameId: SignedVoiceKeyEnvelope = { ...copied, sequence: copied.sequence + 1, keyId: fromA.keyId };
+    expect(await b.keys.receive(sameId, `d-c:${serializeVoiceKeyEnvelope(sameId)}`)).toBe(false);
+    expect(await c.reaches(b)).toBe(true);
   });
 
   it('sends nothing until it has its own key, and nothing a receiver cannot attribute', async () => {
@@ -247,7 +315,7 @@ describe('call frame keys (formal model M8k)', () => {
 describe('call frame keys when someone leaves during a rotation', () => {
   it('neither sends nor uses a key for someone who left while it was being sent', async () => {
     const self = { channelId: CHANNEL, participantId: 'p-a', userId: 'u-a', deviceId: 'd-a' };
-    const peer = (name: string): VoiceKeyPeer => ({ participantId: `p-${name}`, userId: `u-${name}`, deviceId: `d-${name}` });
+    const peer = peerOf;
     const sent: Array<{ target: string; keyId: number }> = [];
     const used: number[] = [];
     const signatures: Array<() => void> = [];
@@ -255,8 +323,9 @@ describe('call frame keys when someone leaves during a rotation', () => {
     const keys = new VoiceFrameKeys(self, {
       randomKey: () => crypto.getRandomValues(new Uint8Array(32)),
       randomKeyId: () => nextKeyId++,
-      identities: async (deviceIds) => new Map(deviceIds.map((deviceId) => [deviceId, { userId: `u-${deviceId.slice(2)}`, identityKey: deviceId }])),
-      wrapKey: async () => 'A'.repeat(344),
+      identities: async (deviceIds) => new Map(deviceIds.map((deviceId) => [deviceId, { userId: `u-${deviceId.slice(2)}`, identityKey: `identity-${deviceId}` }])),
+      verifyCallKey,
+      wrapKey: async () => `${'A'.repeat(107)}=`,
       unwrapKey: async () => new Uint8Array(32),
       // Signing waits until the test lets it finish.
       sign: () => new Promise<string>((resolve) => { signatures.push(() => resolve('signature')); }),
@@ -289,13 +358,13 @@ describe('call frame keys when someone leaves during a rotation', () => {
 });
 
 describe('call frame keys when key messages and other changes overlap', () => {
-  const peer = (name: string): VoiceKeyPeer => ({ participantId: `p-${name}`, userId: `u-${name}`, deviceId: `d-${name}` });
-  /** A key message to a; its wrapped key names it, so a test can hold its unwrapping. */
+  const peer = peerOf;
+  /** A key message to a; its wrapped key (80 bytes) names it, so a test can hold its unwrapping. */
   const keyMessage = (sender: string, sequence: number, keyId: number): SignedVoiceKeyEnvelope => ({
     type: 'voice-key', sequence, channelId: CHANNEL,
     senderParticipantId: `p-${sender}`, senderDeviceId: `d-${sender}`,
     targetParticipantId: 'p-a', targetDeviceId: 'd-a',
-    keyId, wrappedKey: btoa(`${sender} ${keyId}`.padEnd(120)),
+    keyId, wrappedKey: btoa(`${sender} ${keyId}`.padEnd(80)),
   });
   const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 
@@ -312,11 +381,12 @@ describe('call frame keys when key messages and other changes overlap', () => {
       ? new Promise<void>((resolve) => { waiting.set(name, resolve); })
       : Promise.resolve());
     let nextKeyId = 1000;
-    const keys = new VoiceFrameKeys({ channelId: CHANNEL, ...peer('a') }, {
+    const keys = new VoiceFrameKeys({ channelId: CHANNEL, participantId: 'p-a', userId: 'u-a', deviceId: 'd-a' }, {
       randomKey: () => crypto.getRandomValues(new Uint8Array(32)),
       randomKeyId: () => nextKeyId++,
-      identities: async (deviceIds) => new Map(deviceIds.map((deviceId) => [deviceId, { userId: `u-${deviceId.slice(2)}`, identityKey: deviceId }])),
-      wrapKey: async () => 'A'.repeat(344),
+      identities: async (deviceIds) => new Map(deviceIds.map((deviceId) => [deviceId, { userId: `u-${deviceId.slice(2)}`, identityKey: `identity-${deviceId}` }])),
+      verifyCallKey,
+      wrapKey: async () => `${'A'.repeat(107)}=`,
       unwrapKey: async (wrapped) => {
         await step(`unwrap ${atob(wrapped).trim()}`);
         return new Uint8Array(32);
@@ -469,5 +539,86 @@ describe('call frame keys when a key message is lost', () => {
     // a: one key to b when b joined, then c's join and three retries, each to b and c.
     const fromA = call.relayed.filter((message) => message.envelope.senderParticipantId === 'p-a');
     expect(fromA).toHaveLength(1 + 2 * 4);
+  });
+});
+
+describe('call frame keys and the key each participant shows for the call', () => {
+  /** Participant a with its sent key messages; `shown` is what the server presents for each other participant. */
+  function sender(retries: number[] = []) {
+    const sent: SignedVoiceKeyEnvelope[] = [];
+    let nextKeyId = 1;
+    const keys = new VoiceFrameKeys({ channelId: CHANNEL, participantId: 'p-a', userId: 'u-a', deviceId: 'd-a' }, {
+      randomKey: () => crypto.getRandomValues(new Uint8Array(32)),
+      randomKeyId: () => nextKeyId++,
+      identities: async (deviceIds) => new Map(deviceIds.map((deviceId) => [deviceId, { userId: `u-${deviceId.slice(2)}`, identityKey: `identity-${deviceId}` }])),
+      verifyCallKey,
+      wrapKey: async (key, recipientCallKey, context) => wrap(key, recipientCallKey, context),
+      unwrapKey: async () => new Uint8Array(32),
+      sign: async (envelope) => `${envelope.senderDeviceId}:${serializeVoiceKeyEnvelope(envelope)}`,
+      verify: async () => true,
+      send: async (envelope) => { sent.push(envelope); return true; },
+      useSendKey: async () => undefined,
+      addReceiveKey: async () => undefined,
+      removeReceiveKey: () => undefined,
+      removeParticipant: () => undefined,
+      // Retries are counted, not run.
+      delay: (ms) => new Promise<void>((resolve) => { if (ms >= 1_000) retries.push(ms); else resolve(); }),
+    });
+    return { keys, sent };
+  }
+  const wrappedFor = (envelope: SignedVoiceKeyEnvelope) => new TextDecoder()
+    .decode(Uint8Array.from(atob(envelope.wrappedKey), (character) => character.charCodeAt(0)).subarray(32))
+    .split('|')[0];
+
+  it('wraps each key to the call key the recipient device signed, of the real size', async () => {
+    const { keys, sent } = sender();
+    await keys.start([peerOf('b'), peerOf('c')]);
+    expect(sent.map((envelope) => [envelope.targetParticipantId, wrappedFor(envelope)])).toEqual([
+      ['p-b', 'call-key-b'],
+      ['p-c', 'call-key-c'],
+    ]);
+    for (const envelope of sent) expect(envelope.wrappedKey).toMatch(/^[A-Za-z0-9+/]{107}=$/);
+  });
+
+  it('sends no key to a call key the participant device did not sign for this call', async () => {
+    const b = peerOf('b');
+    const cases: Array<[string, VoiceKeyPeer]> = [
+      // The server shows a key of its own, signed by a device of its own.
+      ['another signer', { ...b, callKey: signedCallKey(b, 'call-key-server', 'd-server') }],
+      // b's signature, moved to another key.
+      ['another key', { ...b, callKey: { publicKey: 'call-key-server', signature: b.callKey!.signature } }],
+      // What b signed for another participant id (an earlier call).
+      ['another participant id', { ...b, callKey: signedCallKey({ participantId: 'p-b-earlier', deviceId: 'd-b' }, 'call-key-b') }],
+      // What c's device signed, shown for b.
+      ['another device', { ...b, callKey: signedCallKey({ participantId: 'p-b', deviceId: 'd-c' }, 'call-key-c') }],
+      ['no call key', { ...b, callKey: null }],
+    ];
+    for (const [label, shown] of cases) {
+      const retries: number[] = [];
+      const { keys, sent } = sender(retries);
+      await keys.start([shown, peerOf('c')]);
+      expect(sent.map((envelope) => envelope.targetParticipantId), label).toEqual(['p-c']);
+      // Someone did not get the key, so it is sent again later.
+      expect(retries, label).toEqual([1_000]);
+    }
+  });
+
+  it('sends no key to a device the directory gives to another user', async () => {
+    const { keys, sent } = sender();
+    await keys.start([{ ...peerOf('b'), userId: 'u-x' }, peerOf('c')]);
+    expect(sent.map((envelope) => envelope.targetParticipantId)).toEqual(['p-c']);
+  });
+
+  it('drops a participant whose call key changes during the call', async () => {
+    const forgotten: string[] = [];
+    const { keys, sent } = sender();
+    (keys as unknown as { deps: { removeParticipant: (id: string) => void } }).deps.removeParticipant = (id) => { forgotten.push(id); };
+    await keys.start([peerOf('b'), peerOf('c')]);
+    sent.length = 0;
+    const b = peerOf('b');
+    // The same participant id with another key, even one b's device signed.
+    await keys.participantJoined([{ ...b, callKey: signedCallKey(b, 'call-key-b2') }, peerOf('c')]);
+    expect(forgotten).toEqual(['p-b']);
+    expect(sent.map((envelope) => envelope.targetParticipantId)).toEqual(['p-c']);
   });
 });

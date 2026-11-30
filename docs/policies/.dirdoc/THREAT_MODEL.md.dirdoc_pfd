@@ -2,6 +2,7 @@
   "format": "dirdoc/pfd",
   "version": 1,
   "target": "THREAT_MODEL.md",
+  "target_hash": "sha256:38dcbfa2a1a3859971acaca0d09b02765e56fc6d58d6ec94fdd40fdefbd4a446",
   "summary": "旧位置の Phase 1 脅威モデル（日本語）。資産、攻撃者、信頼境界、実装・検証済みの不変条件、残存リスクを記す。現行の正規版は security/THREAT_MODEL.md で、矛盾時はそちらが優先。",
   "overview": {
     "types": [],

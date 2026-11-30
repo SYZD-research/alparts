@@ -2,7 +2,8 @@
   "format": "dirdoc/pfd",
   "version": 1,
   "target": "0011-account-group-security.md",
-  "summary": "ADR 0011: 承認済み端末、検証可能なディレクトリ（透明性）、パスキー、ユーザー管理の履歴復旧を導入すると決めた。グループ方式の部分は ADR 0012 に置き換えられた。",
+  "target_hash": "sha256:7e17ab0a2c053f33450eef51c66bb92461727cba9ed562dd36bc3319f8cafaf8",
+  "summary": "ADR 0011: 承認済み端末、検証可能なディレクトリ（透明性）、パスキー、ユーザー管理の履歴復旧を導入すると決めた。グループ方式の部分は ADR 0012 に、新しい端末のバンドルとパスキーの方式は ADR 0016 に置き換えられた。",
   "overview": {
     "types": [],
     "functions": [],

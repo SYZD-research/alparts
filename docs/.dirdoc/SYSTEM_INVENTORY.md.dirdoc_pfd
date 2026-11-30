@@ -2,6 +2,7 @@
   "format": "dirdoc/pfd",
   "version": 1,
   "target": "SYSTEM_INVENTORY.md",
+  "target_hash": "sha256:de1924ab172366e6e080b391808ba47a6b552f6f73460b9e2cf050c745780ee6",
   "summary": "第一者のソース・ビルド・テスト・配備・運用成果物の一覧。リポジトリの場所と責務境界、主要コンポーネント、永続データモデル、テストとツールを整理する。",
   "overview": {
     "types": [],

@@ -2,43 +2,182 @@
   "format": "dirdoc/pfd",
   "version": 1,
   "target": "voice-frame-keys.ts",
+  "target_hash": "sha256:7530658ea7b4d291f0c4a5f7589117afbba925de6c4049a9a9e7f1708e37eda6",
   "summary": "SFU 通話の音声フレーム鍵の生成・署名付き配布・検証・ローテーション",
   "overview": {
     "types": [
       {
         "id": "VoiceKeyPeer",
         "name": "VoiceKeyPeer",
-        "summary": "参加者の participantId・userId・deviceId"
+        "summary": "参加者の participantId・userId・deviceId と、その通話のために示した鍵 callKey（無ければ null で、フレーム鍵を送らない）",
+        "line": 25,
+        "signature": "export interface VoiceKeyPeer { ... }"
       },
       {
         "id": "VoiceKeyIdentity",
         "name": "VoiceKeyIdentity",
-        "summary": "デバイスの userId と identityKey"
+        "summary": "デバイスの userId と identityKey",
+        "line": 33,
+        "signature": "export interface VoiceKeyIdentity { ... }"
       },
       {
         "id": "VoiceFrameKeyDependencies",
         "name": "VoiceFrameKeyDependencies",
-        "summary": "乱数・ディレクトリ・鍵ラップ・署名・中継・Worker への導入を注入するインターフェース"
+        "summary": "乱数・ディレクトリ・通話用の鍵の署名検証・鍵ラップ・署名・中継・Worker への導入を注入するインターフェース",
+        "line": 38,
+        "signature": "export interface VoiceFrameKeyDependencies { ... }"
       },
       {
         "id": "VoiceFrameKeySelf",
         "name": "VoiceFrameKeySelf",
-        "summary": "自分の channelId・participantId・userId・deviceId"
+        "summary": "自分の channelId・participantId・userId・deviceId",
+        "line": 64,
+        "signature": "export interface VoiceFrameKeySelf { ... }"
       },
       {
         "id": "VoiceFrameKeys",
         "name": "VoiceFrameKeys",
-        "summary": "start/participantJoined/participantLeft/receive/close を持つ鍵管理クラス"
+        "summary": "start/participantJoined/participantLeft/receive/close を持つ鍵管理クラス",
+        "line": 89,
+        "signature": "export class VoiceFrameKeys { ... }"
       }
     ],
     "functions": [],
-    "variables": []
+    "variables": [],
+    "undocumented": [
+      {
+        "id": "KEY_BYTES",
+        "kind": "variable",
+        "line": 71,
+        "signature": "const KEY_BYTES = 32"
+      },
+      {
+        "id": "MAX_KEY_ID",
+        "kind": "variable",
+        "line": 72,
+        "signature": "const MAX_KEY_ID = 0xffff_ffff"
+      },
+      {
+        "id": "RECEIVE_KEYS_PER_SENDER",
+        "kind": "variable",
+        "line": 74,
+        "signature": "const RECEIVE_KEYS_PER_SENDER = 3"
+      },
+      {
+        "id": "SWITCH_DELAY_MS",
+        "kind": "variable",
+        "line": 75,
+        "signature": "const SWITCH_DELAY_MS = 250"
+      },
+      {
+        "id": "RETRY_DELAYS_MS",
+        "kind": "variable",
+        "line": 77,
+        "signature": "const RETRY_DELAYS_MS = [1_000, 3_000, 10_000]"
+      },
+      {
+        "id": "MAX_EARLY_MESSAGES",
+        "kind": "variable",
+        "line": 79,
+        "signature": "const MAX_EARLY_MESSAGES = 16"
+      },
+      {
+        "id": "WRAPPED_KEY",
+        "kind": "variable",
+        "line": 81,
+        "signature": "const WRAPPED_KEY = /^[A-Za-z0-9+/]{107}=$/"
+      },
+      {
+        "id": "InboundState",
+        "kind": "type",
+        "line": 83,
+        "signature": "interface InboundState { ... }"
+      },
+      {
+        "id": "VoiceFrameKeys.constructor",
+        "kind": "function",
+        "line": 107,
+        "signature": "constructor(private readonly self: VoiceFrameKeySelf, private readonly deps: VoiceFrameKeyDependencies)"
+      },
+      {
+        "id": "VoiceFrameKeys.start",
+        "kind": "function",
+        "line": 113,
+        "signature": "start(participants: VoiceKeyPeer[]): Promise<void>"
+      },
+      {
+        "id": "VoiceFrameKeys.participantJoined",
+        "kind": "function",
+        "line": 119,
+        "signature": "participantJoined(participants: VoiceKeyPeer[]): Promise<void>"
+      },
+      {
+        "id": "VoiceFrameKeys.participantLeft",
+        "kind": "function",
+        "line": 125,
+        "signature": "participantLeft(participantId: string, participants: VoiceKeyPeer[]): Promise<void>"
+      },
+      {
+        "id": "VoiceFrameKeys.close",
+        "kind": "function",
+        "line": 131,
+        "signature": "close(): void"
+      },
+      {
+        "id": "VoiceFrameKeys.receive",
+        "kind": "function",
+        "line": 150,
+        "signature": "async receive(envelope: SignedVoiceKeyEnvelope, signature: string): Promise<boolean>"
+      },
+      {
+        "id": "VoiceFrameKeys.receiveNow",
+        "kind": "function",
+        "line": 161,
+        "signature": "private async receiveNow(envelope: SignedVoiceKeyEnvelope, signature: string): Promise<boolean>"
+      },
+      {
+        "id": "VoiceFrameKeys.setParticipants",
+        "kind": "function",
+        "line": 228,
+        "signature": "private setParticipants(participants: VoiceKeyPeer[]): void"
+      },
+      {
+        "id": "VoiceFrameKeys.forget",
+        "kind": "function",
+        "line": 258,
+        "signature": "private forget(participantId: string): void"
+      },
+      {
+        "id": "VoiceFrameKeys.rotate",
+        "kind": "function",
+        "line": 267,
+        "signature": "private rotate(reason: 'start' | 'join' | 'leave' | 'retry'): Promise<void>"
+      },
+      {
+        "id": "VoiceFrameKeys.rotateNow",
+        "kind": "function",
+        "line": 273,
+        "signature": "private async rotateNow(reason: 'start' | 'join' | 'leave' | 'retry'): Promise<void>"
+      },
+      {
+        "id": "VoiceFrameKeys.retryLater",
+        "kind": "function",
+        "line": 344,
+        "signature": "private retryLater(rotation: number): void"
+      },
+      {
+        "id": "wrapContext",
+        "kind": "function",
+        "line": 356,
+        "signature": "function wrapContext(envelope: SignedVoiceKeyEnvelope): VoiceKeyWrapContext"
+      }
+    ]
   },
   "types": [
     {
       "id": "VoiceKeyPeer",
       "name": "VoiceKeyPeer",
-      "summary": "参加者の participantId・userId・deviceId"
+      "summary": "参加者の participantId・userId・deviceId と、その通話のために示した鍵 callKey（無ければ null で、フレーム鍵を送らない）"
     },
     {
       "id": "VoiceKeyIdentity",
@@ -48,7 +187,7 @@
     {
       "id": "VoiceFrameKeyDependencies",
       "name": "VoiceFrameKeyDependencies",
-      "summary": "乱数・ディレクトリ・鍵ラップ・署名・中継・Worker への導入を注入するインターフェース"
+      "summary": "乱数・ディレクトリ・通話用の鍵の署名検証・鍵ラップ・署名・中継・Worker への導入を注入するインターフェース"
     },
     {
       "id": "VoiceFrameKeySelf",
@@ -59,7 +198,7 @@
       "id": "VoiceFrameKeys",
       "name": "VoiceFrameKeys",
       "summary": "start/participantJoined/participantLeft/receive/close を持つ鍵管理クラス",
-      "document": "各参加者は自分専用の鍵でフレームを暗号化し、その鍵を受信者デバイス宛にラップして自分のデバイスで署名して全員へ送る（形式モデル M8k）。参加者が入る、または抜けるたびに鍵を作り直し、新規参加者は過去、退出者は以降のフレームを読めない。参加後は中継から約 250ms 待ってから新しい鍵で送信を始め、退出後は即座に切り替える。全員に届かなかった場合は 1・3・10 秒後に最大 3 回再送する。\n\n`receive` は、宛先が自分の参加者・デバイスで、現在の参加者のデバイスからディレクトリに記録された鍵で署名され、その送信者から前回より新しい sequence で、他に使われていない keyId を指すときだけ鍵を導入する。送信者ごとの受信は到着順に直列化する。通話中に keyId は 1 つの鍵だけを指し、再利用すると SFrame のリプレイ窓が初期化されてしまうため再導入しない。送信者ごとに保持する受信鍵は 3 つまで。まだ参加が確認できない送信者のメッセージは最大 16 件保留する。"
+      "document": "各参加者は自分専用の鍵でフレームを暗号化し、その鍵を、受信者がこの通話のために示した鍵（通話用の鍵）宛にラップして自分のデバイスで署名して全員へ送る（形式モデル M8k）。通話用の鍵は、ディレクトリに記録された受信者のデバイスが、この通話とこの participantId に対して署名したものだけを使い、そうでない相手には鍵を送らない（M8k KC。サーバーが差し替えた鍵や、別の通話の鍵には届かない）。participantId は通話の間ずっと 1 つのデバイスと 1 つの通話用の鍵を指し、変わった参加者は外す。参加者が入る、または抜けるたびに鍵を作り直し、新規参加者は過去、退出者は以降のフレームを読めない。参加後は中継から約 250ms 待ってから新しい鍵で送信を始め、退出後は即座に切り替える。全員に届かなかった場合は 1・3・10 秒後に最大 3 回再送する。\n\n`receive` は、宛先が自分の参加者・デバイスで、現在の参加者のデバイスからディレクトリに記録された鍵で署名され、その送信者から前回より新しい sequence で、他に使われていない keyId を指すときだけ鍵を導入する。ラップした鍵は 80 バイト（base64 で 108 文字）だけを受け付け、封筒が名指す送信者・受信者・keyId の文脈で開く。送信者ごとの受信は到着順に直列化する。通話中に keyId は 1 つの鍵だけを指し、再利用すると SFrame のリプレイ窓が初期化されてしまうため再導入しない。送信者ごとに保持する受信鍵は 3 つまで。まだ参加が確認できない送信者のメッセージは最大 16 件保留する。"
     }
   ]
 }

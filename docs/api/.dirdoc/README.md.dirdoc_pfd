@@ -2,6 +2,7 @@
   "format": "dirdoc/pfd",
   "version": 1,
   "target": "README.md",
+  "target_hash": "sha256:03c993db1467e19b76941f8a981ce366b88ab59b9933d2b1a38448faeb8e8bea",
   "summary": "REST と WebSocket の API 一覧。ヘルスと計測、認証、ワークスペース、チャンネル、メッセージ、フォーラム、鍵、添付、監査などの経路と認証要件、信頼性の契約を表にする。公開 OpenAPI 契約ではない。",
   "overview": {
     "types": [],

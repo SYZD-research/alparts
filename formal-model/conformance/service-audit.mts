@@ -197,11 +197,10 @@ try {
     const shared = await import('../../packages/shared/src/index.ts');
     const deviceService = await import('../../packages/server/src/services/device.service.ts');
     const authService = await import('../../packages/server/src/services/auth.service.ts');
-    const encryption = generateKeyPairSync('rsa', { modulusLength: 2048 });
+    // The identity a device registers now: its signing key only (DEVICE_IDENTITY_VERSION).
     const signing = generateKeyPairSync('ec', { namedCurve: 'P-256' });
-    const encryptionKey = { ...encryption.publicKey.export({ format: 'jwk' }), alg: 'RSA-OAEP-256', ext: true, key_ops: ['encrypt'] };
     const signingKey = { ...signing.publicKey.export({ format: 'jwk' }), alg: 'ES256', ext: true, key_ops: ['verify'] };
-    const identityKey = JSON.stringify({ version: 1, encryptionKey, signingKey });
+    const identityKey = JSON.stringify({ version: shared.DEVICE_IDENTITY_VERSION, signingKey });
     const signText = (text: string) => sign('sha256', Buffer.from(text), { key: signing.privateKey, dsaEncoding: 'ieee-p1363' }).toString('base64');
     const user = await db.query.users.findFirst({ where: eq(schema.users.id, userId) });
     assert.ok(user);

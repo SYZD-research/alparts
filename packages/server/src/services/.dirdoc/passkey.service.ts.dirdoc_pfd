@@ -2,87 +2,192 @@
   "format": "dirdoc/pfd",
   "version": 1,
   "target": "passkey.service.ts",
+  "target_hash": "sha256:fc664842363363e8617221d03a9f25edc80d926621aa39680d7d997c17312275",
   "summary": "パスキー（WebAuthn）の登録・認証・削除と、機微な操作の前に取るステップアップ確認（チャレンジ、付与、証明）",
   "overview": {
     "types": [
       {
         "id": "StepUpProof",
         "name": "StepUpProof",
-        "summary": "ステップアップ確認済みを示す、サーバーが作る読み取り専用の証明"
+        "summary": "ステップアップ確認済みを示す、サーバーが作る読み取り専用の証明",
+        "line": 493,
+        "signature": "export interface StepUpProof { ... }"
       }
     ],
     "functions": [
       {
         "id": "listPasskeys",
         "name": "listPasskeys()",
-        "summary": "ユーザーのパスキー一覧（最大 8 件）"
+        "summary": "ユーザーのパスキー一覧（最大 8 件）",
+        "line": 40,
+        "signature": "export async function listPasskeys(userId: string)"
       },
       {
         "id": "requireApprovedDevice",
         "name": "requireApprovedDevice()",
-        "summary": "セッションが生きていて、承認済み・未失効の端末に結び付いているか検証して端末を返す"
+        "summary": "セッションが生きていて、承認済み・未失効の端末に結び付いているか検証して端末を返す",
+        "line": 144,
+        "signature": "export async function requireApprovedDevice(tx: any, userId: string, sessionId: string)"
       },
       {
         "id": "registrationOptions",
         "name": "registrationOptions()",
-        "summary": "パスキー登録のオプションとチャレンジ ID を返す。ユーザー検証必須・常駐鍵必須"
+        "summary": "パスキー登録のオプションとチャレンジ ID を返す。ユーザー検証必須・常駐鍵必須。提示する方式は ES256 と EdDSA だけ",
+        "line": 162,
+        "signature": "export async function registrationOptions(userId: string, sessionId: string, authentication?: unknown)"
       },
       {
         "id": "finishRegistration",
         "name": "finishRegistration()",
-        "summary": "登録レスポンスを検証してパスキーを保存する。上限は 8 件"
+        "summary": "登録レスポンスを検証してパスキーを保存する。上限は 8 件。提示した方式（PASSKEY_ALGORITHMS）以外の鍵は拒否",
+        "line": 200,
+        "signature": "export async function finishRegistration(userId: string, sessionId: string, id: string, name: string, response: RegistrationResponseJSON)"
       },
       {
         "id": "authenticationOptions",
         "name": "authenticationOptions()",
-        "summary": "ログインまたはステップアップ用の認証オプションとチャレンジ ID を返す"
+        "summary": "ログインまたはステップアップ用の認証オプションとチャレンジ ID を返す",
+        "line": 253,
+        "signature": "export async function authenticationOptions(purpose: string, userId: string | null, sessionId: string | null)"
       },
       {
         "id": "passkeyLogin",
         "name": "passkeyLogin()",
-        "summary": "パスキーのアサーションを検証してセッションを確立する"
+        "summary": "パスキーのアサーションを検証してセッションを確立する",
+        "line": 317,
+        "signature": "export async function passkeyLogin(id: string, response: AuthenticationResponseJSON)"
       },
       {
         "id": "finishStepUp",
         "name": "finishStepUp()",
-        "summary": "パスキー（未登録ならパスワード）で本人確認し、120 秒有効の一回限りの付与トークンを返す"
+        "summary": "パスキー（未登録ならパスワード）で本人確認し、120 秒有効の一回限りの付与トークンを返す",
+        "line": 327,
+        "signature": "export async function finishStepUp(userId: string, sessionId: string, id: string, purpose: string, response?: AuthenticationResponseJSON, password?: string)"
       },
       {
         "id": "consumeStepUp",
         "name": "consumeStepUp()",
-        "summary": "付与トークンを一度だけ消費し、まだ有効なら StepUpProof を返す。無効なら null"
+        "summary": "付与トークンを一度だけ消費し、まだ有効なら StepUpProof を返す。無効なら null",
+        "line": 392,
+        "signature": "export async function consumeStepUp(sessionId: string, purpose: string, token: string)"
       },
       {
         "id": "deletePasskey",
         "name": "deletePasskey()",
-        "summary": "パスキーを削除し、そのパスキーで開かれた他のセッションを終了する"
+        "summary": "パスキーを削除し、そのパスキーで開かれた他のセッションを終了する",
+        "line": 445,
+        "signature": "export async function deletePasskey(userId: string, currentSessionId: string, id: string, revalidateStepUp?: (tx: any) => Promise<void>): Promise<string[]>"
       },
       {
         "id": "stepUpAuthentication",
         "name": "stepUpAuthentication()",
-        "summary": "消費せずに、証明にひも付いた認証内容を取り出す（後続の検証ステップで再確認するため）"
+        "summary": "消費せずに、証明にひも付いた認証内容を取り出す（後続の検証ステップで再確認するため）",
+        "line": 506,
+        "signature": "export function stepUpAuthentication(proof: StepUpProof | undefined): unknown"
       },
       {
         "id": "assertStepUpStillValid",
         "name": "assertStepUpStillValid()",
-        "summary": "機微な変更のトランザクション内で、確認がまだ有効か（セッション、承認済み端末、使った資格情報）を再検証する"
+        "summary": "機微な変更のトランザクション内で、確認がまだ有効か（セッション、承認済み端末、使った資格情報）を再検証する",
+        "line": 553,
+        "signature": "export async function assertStepUpStillValid(tx: any, proof: StepUpProof | undefined, userId: string, sessionId: string)"
       },
       {
         "id": "assertFreshStartStepUp",
         "name": "assertFreshStartStepUp()",
-        "summary": "フレッシュスタート用の証明を消費し、要求した端末と同じ端末の確認であることを検証する"
+        "summary": "フレッシュスタート用の証明を消費し、要求した端末と同じ端末の確認であることを検証する",
+        "line": 577,
+        "signature": "export async function assertFreshStartStepUp(tx: any, proof: StepUpProof | undefined, userId: string, deviceId: string, purpose: string)"
       }
     ],
     "variables": [
       {
         "id": "MAX_ANONYMOUS_CHALLENGES",
         "name": "MAX_ANONYMOUS_CHALLENGES",
-        "summary": "ログイン用の匿名チャレンジの同時保持上限（2048）。セッション用とは別枠"
+        "summary": "ログイン用の匿名チャレンジの同時保持上限（2048）。セッション用とは別枠",
+        "line": 37,
+        "signature": "export const MAX_ANONYMOUS_CHALLENGES = 2048"
       },
       {
         "id": "MAX_SESSION_CHALLENGES",
         "name": "MAX_SESSION_CHALLENGES",
-        "summary": "セッションに紐づくチャレンジの上限（4096）。匿名の洪水で本人確認が止まらないよう別枠"
+        "summary": "セッションに紐づくチャレンジの上限（4096）。匿名の洪水で本人確認が止まらないよう別枠",
+        "line": 38,
+        "signature": "export const MAX_SESSION_CHALLENGES = 4096"
+      }
+    ],
+    "undocumented": [
+      {
+        "id": "MAX_PASSKEYS",
+        "kind": "variable",
+        "line": 31,
+        "signature": "const MAX_PASSKEYS = 8"
+      },
+      {
+        "id": "challengeTtl",
+        "kind": "variable",
+        "line": 32,
+        "signature": "const challengeTtl = 5 * 60_000"
+      },
+      {
+        "id": "issueChallenge",
+        "kind": "function",
+        "line": 54,
+        "signature": "async function issueChallenge(challenge: string, purpose: string, userId: string | null, sessionId: string | null, authentication?: unknown)"
+      },
+      {
+        "id": "takeChallenge",
+        "kind": "function",
+        "line": 105,
+        "signature": "async function takeChallenge(id: string, purpose: string, sessionId: string | null)"
+      },
+      {
+        "id": "requireLiveSession",
+        "kind": "function",
+        "line": 128,
+        "signature": "async function requireLiveSession(tx: any, userId: string, sessionId: string)"
+      },
+      {
+        "id": "decodeBoundChallenge",
+        "kind": "function",
+        "line": 188,
+        "signature": "function decodeBoundChallenge(stored: string): { challenge: string; authentication: unknown }"
+      },
+      {
+        "id": "verifyAssertion",
+        "kind": "function",
+        "line": 272,
+        "signature": "async function verifyAssertion(challenge: typeof authenticationChallenges.$inferSelect, response: AuthenticationResponseJSON)"
+      },
+      {
+        "id": "advanceCounter",
+        "kind": "function",
+        "line": 306,
+        "signature": "async function advanceCounter(tx: any, result: Awaited<ReturnType<typeof verifyAssertion>>)"
+      },
+      {
+        "id": "stepUpProofs",
+        "kind": "variable",
+        "line": 499,
+        "signature": "const stepUpProofs = new WeakMap<StepUpProof"
+      },
+      {
+        "id": "unknown",
+        "kind": "variable",
+        "line": 499,
+        "signature": "const unknown>()"
+      },
+      {
+        "id": "validateStepUpAuthentication",
+        "kind": "function",
+        "line": 509,
+        "signature": "async function validateStepUpAuthentication(tx: any, userId: string, sessionId: string, authentication: any)"
+      },
+      {
+        "id": "STALE_STEP_UP_ERRORS",
+        "kind": "variable",
+        "line": 544,
+        "signature": "const STALE_STEP_UP_ERRORS = new Set(...)"
       }
     ]
   },
@@ -108,12 +213,12 @@
     {
       "id": "registrationOptions",
       "name": "registrationOptions()",
-      "summary": "パスキー登録のオプションとチャレンジ ID を返す。ユーザー検証必須・常駐鍵必須"
+      "summary": "パスキー登録のオプションとチャレンジ ID を返す。ユーザー検証必須・常駐鍵必須。提示する方式は ES256 と EdDSA だけ"
     },
     {
       "id": "finishRegistration",
       "name": "finishRegistration()",
-      "summary": "登録レスポンスを検証してパスキーを保存する。上限は 8 件"
+      "summary": "登録レスポンスを検証してパスキーを保存する。上限は 8 件。提示した方式（PASSKEY_ALGORITHMS）以外の鍵は拒否"
     },
     {
       "id": "authenticationOptions",

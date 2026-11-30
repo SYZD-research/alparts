@@ -2,7 +2,7 @@
   "format": "dirdoc/pfd",
   "version": 1,
   "target": "voice-sfu-model.ts",
-  "target_hash": "sha256:824806b733bd491a3b5a7620de3065afdbbbd334ab8de163aa464f0acbe45e65",
+  "target_hash": "sha256:f4b553f89f0cc5e491dc9ab0a375630945b7125c932b2e3d21430b34a3a62006",
   "summary": "メディアサーバー（SFU）経由の通話でサーバーから届く応答・通知の厳密な形式検証",
   "overview": {
     "types": [
@@ -10,28 +10,28 @@
         "id": "SfuProducer",
         "name": "SfuProducer",
         "summary": "participantId と producerId",
-        "line": 16,
+        "line": 17,
         "signature": "export interface SfuProducer { ... }"
       },
       {
         "id": "SfuJoin",
         "name": "SfuJoin",
         "summary": "参加応答（rtpCapabilities と既存 producers）",
-        "line": 21,
+        "line": 22,
         "signature": "export interface SfuJoin { ... }"
       },
       {
         "id": "SfuTransport",
         "name": "SfuTransport",
         "summary": "トランスポート作成応答",
-        "line": 26,
+        "line": 27,
         "signature": "export interface SfuTransport { ... }"
       },
       {
         "id": "SfuConsumer",
         "name": "SfuConsumer",
         "summary": "音声 consumer の応答",
-        "line": 33,
+        "line": 34,
         "signature": "export interface SfuConsumer { ... }"
       }
     ],
@@ -40,56 +40,56 @@
         "id": "parseSfuJoin",
         "name": "parseSfuJoin()",
         "summary": "voice:sfu:join の応答を検証する。自分自身の producer や重複は不可",
-        "line": 62,
+        "line": 63,
         "signature": "export function parseSfuJoin(value: unknown, participantId: string, maxProducers: number): SfuJoin | null"
       },
       {
         "id": "parseSfuTransport",
         "name": "parseSfuTransport()",
         "summary": "トランスポート応答を検証する（ICE 候補は 16 件まで）",
-        "line": 72,
+        "line": 73,
         "signature": "export function parseSfuTransport(value: unknown): SfuTransport | null"
       },
       {
         "id": "parseSfuProduced",
         "name": "parseSfuProduced()",
         "summary": "producerId を取り出す",
-        "line": 86,
+        "line": 87,
         "signature": "export function parseSfuProduced(value: unknown): string | null"
       },
       {
         "id": "parseSfuConsumer",
         "name": "parseSfuConsumer()",
         "summary": "consumer 応答を検証し、期待する producerId と audio 種別を確認する",
-        "line": 93,
+        "line": 94,
         "signature": "export function parseSfuConsumer(value: unknown, producerId: string): SfuConsumer | null"
       },
       {
         "id": "isSfuOk",
         "name": "isSfuOk()",
         "summary": "{ok: true} だけの応答か",
-        "line": 106,
+        "line": 107,
         "signature": "export function isSfuOk(value: unknown): boolean"
       },
       {
         "id": "parseSfuProducerNotice",
         "name": "parseSfuProducerNotice()",
         "summary": "同じチャンネルの producer 通知を検証する",
-        "line": 111,
+        "line": 112,
         "signature": "export function parseSfuProducerNotice(value: unknown, channelId: string): SfuProducer | null"
       },
       {
         "id": "parseVoiceKeyMessage",
         "name": "parseVoiceKeyMessage()",
-        "summary": "サーバーが中継したフレーム鍵メッセージ（envelope と署名）の形式を検証する",
-        "line": 122,
+        "summary": "サーバーが中継したフレーム鍵メッセージ（envelope と署名）の形式を検証する。wrappedKey は 80 バイトの base64 だけ",
+        "line": 123,
         "signature": "export function parseVoiceKeyMessage(value: unknown): { envelope: SignedVoiceKeyEnvelope; signature: string } | null"
       },
       {
         "id": "isSfuResetNotice",
         "name": "isSfuResetNotice()",
         "summary": "`voice:sfu:reset`（メディアサーバーが通話を失った通知）がこのチャンネル宛てで正確な形式か",
-        "line": 117,
+        "line": 118,
         "signature": "export function isSfuResetNotice(value: unknown, channelId: string): boolean"
       }
     ],
@@ -122,31 +122,31 @@
       {
         "id": "WRAPPED_KEY",
         "kind": "variable",
-        "line": 13,
-        "signature": "const WRAPPED_KEY = /^[A-Za-z0-9+/]{342,1368}={0,2}$/"
+        "line": 14,
+        "signature": "const WRAPPED_KEY = /^[A-Za-z0-9+/]{107}=$/"
       },
       {
         "id": "MAX_MEDIA_PARAMETERS_BYTES",
         "kind": "variable",
-        "line": 14,
+        "line": 15,
         "signature": "const MAX_MEDIA_PARAMETERS_BYTES = 64 * 1024"
       },
       {
         "id": "isPlainObject",
         "kind": "function",
-        "line": 40,
+        "line": 41,
         "signature": "function isPlainObject(value: unknown): value is Record<string, unknown>"
       },
       {
         "id": "isBoundedParameters",
         "kind": "function",
-        "line": 44,
+        "line": 45,
         "signature": "function isBoundedParameters(value: unknown): value is Record<string, unknown>"
       },
       {
         "id": "parseProducer",
         "kind": "function",
-        "line": 53,
+        "line": 54,
         "signature": "function parseProducer(value: unknown): SfuProducer | null"
       }
     ]
@@ -207,7 +207,7 @@
     {
       "id": "parseVoiceKeyMessage",
       "name": "parseVoiceKeyMessage()",
-      "summary": "サーバーが中継したフレーム鍵メッセージ（envelope と署名）の形式を検証する",
+      "summary": "サーバーが中継したフレーム鍵メッセージ（envelope と署名）の形式を検証する。wrappedKey は 80 バイトの base64 だけ",
       "document": "形式だけの検証。署名や宛先の確認は [[voice-frame-keys.ts#VoiceFrameKeys]] が行う。メディアパラメータは 64KiB まで、全フィールドは正確な集合でなければ null。"
     },
     {

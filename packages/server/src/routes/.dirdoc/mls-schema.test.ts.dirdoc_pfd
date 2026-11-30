@@ -2,10 +2,37 @@
   "format": "dirdoc/pfd",
   "version": 1,
   "target": "mls-schema.test.ts",
+  "target_hash": "sha256:ffdf25a8afcd9fb22e17f141643f635cc01b8d75d3b9e060cbd8cb253ddb6286",
   "summary": "最大の参加者数でもエポック提案とグループコミットがスキーマの上限内に収まることを検証する",
   "overview": {
     "types": [],
     "functions": [],
-    "variables": []
+    "variables": [],
+    "undocumented": [
+      {
+        "id": "encoder",
+        "kind": "variable",
+        "line": 30,
+        "signature": "const encoder = new TextEncoder()"
+      },
+      {
+        "id": "base64",
+        "kind": "function",
+        "line": 31,
+        "signature": "const base64 = (bytes: Uint8Array) => ..."
+      },
+      {
+        "id": "fakeSignature",
+        "kind": "function",
+        "line": 32,
+        "signature": "const fakeSignature = () => ..."
+      },
+      {
+        "id": "identityKey",
+        "kind": "function",
+        "line": 38,
+        "signature": "async function identityKey()"
+      }
+    ]
   }
 }

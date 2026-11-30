@@ -39,7 +39,8 @@ export interface Device {
   id: string;
   userId: string;
   name: string;
-  identityKey: string; // versioned JSON bundle: RSA-OAEP encryption + P-256 signing JWKs
+  /** Versioned JSON bundle of the device's public keys (see DEVICE_IDENTITY_VERSION). */
+  identityKey: string;
   createdAt: string;
   lastActiveAt: string | null;
   revokedAt: string | null;

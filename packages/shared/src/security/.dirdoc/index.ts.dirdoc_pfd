@@ -2,142 +2,396 @@
   "format": "dirdoc/pfd",
   "version": 1,
   "target": "index.ts",
+  "target_hash": "sha256:cabe6f737d1221366df07dccf5ec05b8ee828a744ece09d27e8c766eb26081cc",
   "summary": "メッセージ・添付・チャンネル鍵・通話の署名対象と AAD を決定的に文字列化する関数、プロトコル版定数、通話の型。サーバーとクライアントが同じ文字列を作るための基準",
   "overview": {
     "types": [
       {
         "id": "SignedMessageEnvelope",
         "name": "SignedMessageEnvelope",
-        "summary": "著者が署名するメッセージイベントの封筒。版は deviceSeq・refBinding・postId・broadcastMention の有無で決まる"
+        "summary": "著者が署名するメッセージイベントの封筒。版は deviceSeq・refBinding・postId・broadcastMention の有無で決まる",
+        "line": 144,
+        "signature": "export interface SignedMessageEnvelope { ... }"
       },
       {
         "id": "SignedEventReference",
         "name": "SignedEventReference",
-        "summary": "著者が署名した参照先イベント（authorId, idempotencyKey）。チャンネル内でこの組は 1 件に限られる"
+        "summary": "著者が署名した参照先イベント（authorId, idempotencyKey）。チャンネル内でこの組は 1 件に限られる",
+        "line": 139,
+        "signature": "export interface SignedEventReference { ... }"
       },
       {
         "id": "SignedAttachmentEnvelope",
         "name": "SignedAttachmentEnvelope",
-        "summary": "アップロード端末が署名する添付のメタデータ。サーバー採番の添付 ID は含めず、予約時の uploadId を使う"
+        "summary": "アップロード端末が署名する添付のメタデータ。サーバー採番の添付 ID は含めず、予約時の uploadId を使う",
+        "line": 448,
+        "signature": "export interface SignedAttachmentEnvelope { ... }"
       },
       {
         "id": "SignedVoiceSignalEnvelope",
         "name": "SignedVoiceSignalEnvelope",
-        "summary": "ブラウザ間の WebRTC シグナリング（offer / answer / ice）の署名対象。DTLS 指紋を端末に結び付ける"
+        "summary": "ブラウザ間の WebRTC シグナリング（offer / answer / ice）の署名対象。DTLS 指紋を端末に結び付ける",
+        "line": 518,
+        "signature": "export interface SignedVoiceSignalEnvelope { ... }"
       },
       {
         "id": "SignedVoiceKeyEnvelope",
         "name": "SignedVoiceKeyEnvelope",
-        "summary": "SFU 通話でのフレーム鍵を 1 人の参加者へ送る封筒。受信端末の鍵で暗号化し、送信端末が署名する"
+        "summary": "SFU 通話でのフレーム鍵を 1 人の参加者へ送る封筒。受信者がその通話用に示した鍵へ HPKE で暗号化し、送信端末が署名する",
+        "line": 601,
+        "signature": "export interface SignedVoiceKeyEnvelope { ... }"
       },
       {
         "id": "SignedChannelKeyWrap",
         "name": "SignedChannelKeyWrap",
-        "summary": "チャンネル鍵を 1 端末へ包んで配る署名対象（Acknowledgement, EpochAbort, FreshStart の各封筒もこの近くにある）"
+        "summary": "チャンネル鍵を 1 端末へ包んで配る署名対象（Acknowledgement, EpochAbort, FreshStart の各封筒もこの近くにある）",
+        "line": 56,
+        "signature": "export interface SignedChannelKeyWrap { ... }"
       },
       {
         "id": "VoiceParticipant",
         "name": "VoiceParticipant",
-        "summary": "通話参加者（participantId, userId, deviceId, muted, speaking, joinedAt）。VoiceChannelPresence と VoiceIceServer も同居"
+        "summary": "通話参加者（participantId, userId, deviceId, muted, speaking, joinedAt、任意の callKey）。VoiceChannelPresence なども同居",
+        "line": 655,
+        "signature": "export interface VoiceParticipant { ... }"
       },
       {
         "id": "SignedEventHead",
         "name": "SignedEventHead",
-        "summary": "v6 が名指すチャンネル内の 1 端末のイベント（deviceId, deviceSeq, 著者が署名した idempotencyKey）。同じ番号に異なるキーがあれば、サーバーが利用者ごとに違うイベントを見せた証拠"
+        "summary": "v6 が名指すチャンネル内の 1 端末のイベント（deviceId, deviceSeq, 著者が署名した idempotencyKey）。同じ番号に異なるキーがあれば、サーバーが利用者ごとに違うイベントを見せた証拠",
+        "line": 202,
+        "signature": "export interface SignedEventHead { ... }"
+      },
+      {
+        "id": "SignedVoiceCallKey",
+        "name": "SignedVoiceCallKey",
+        "summary": "参加者が 1 回の通話のために示す鍵（X25519 公開鍵）の署名対象。チャンネル、その通話用の participantId、端末に束縛する",
+        "line": 566,
+        "signature": "export interface SignedVoiceCallKey { ... }"
+      },
+      {
+        "id": "VoiceCallKey",
+        "name": "VoiceCallKey",
+        "summary": "参加者の通話用の鍵と、その端末の署名（publicKey, signature）",
+        "line": 588,
+        "signature": "export interface VoiceCallKey { ... }"
+      },
+      {
+        "id": "VoiceKeyWrapContext",
+        "name": "VoiceKeyWrapContext",
+        "summary": "包んだフレーム鍵が誰の鍵で誰宛てかを表す組（channelId、送信・受信の participantId と deviceId、keyId）",
+        "line": 632,
+        "signature": "export type VoiceKeyWrapContext = ..."
       }
     ],
     "functions": [
       {
         "id": "serializeMessageEnvelope",
         "name": "serializeMessageEnvelope()",
-        "summary": "メッセージの署名対象文字列。版（v2 / v3 / v4 / v5 / v6）を封筒の形から選び、暗号文まで含める"
+        "summary": "メッセージの署名対象文字列。版（v2 / v3 / v4 / v5 / v6）を封筒の形から選び、暗号文まで含める",
+        "line": 330,
+        "signature": "export function serializeMessageEnvelope(envelope: SignedMessageEnvelope): string"
       },
       {
         "id": "serializeMessageAad",
         "name": "serializeMessageAad()",
-        "summary": "メッセージ暗号の追加認証データ（暗号文を除いた署名文脈）を文字列にする"
+        "summary": "メッセージ暗号の追加認証データ（暗号文を除いた署名文脈）を文字列にする",
+        "line": 384,
+        "signature": "export function serializeMessageAad(envelope: Pick< SignedMessageEnvelope, 'type' | 'channelId' | 'authorId' | 'deviceId' | 'keyVersion' | 'idempotencyKey' | 'refMessageId' | 'broadcastMention' | 'postId' | 'refBinding' | 'postBinding' | 'd ..."
       },
       {
         "id": "isBoundMessageEnvelope",
         "name": "isBoundMessageEnvelope()",
-        "summary": "封筒が v5 以降の形（refBinding が定義済み）かを返す"
+        "summary": "封筒が v5 以降の形（refBinding が定義済み）かを返す",
+        "line": 209,
+        "signature": "export function isBoundMessageEnvelope(envelope: Pick<SignedMessageEnvelope, 'refBinding'>): boolean"
       },
       {
         "id": "referencesOtherMessages",
         "name": "referencesOtherMessages()",
-        "summary": "イベントが別のメッセージを指すか（refMessageId あり、またはフォーラムの postId あり）。そのようなイベントは v5 以降でのみ有効"
+        "summary": "イベントが別のメッセージを指すか（refMessageId あり、またはフォーラムの postId あり）。そのようなイベントは v5 以降でのみ有効",
+        "line": 246,
+        "signature": "export function referencesOtherMessages(envelope: Pick<SignedMessageEnvelope, 'refMessageId' | 'postId'>): boolean"
       },
       {
         "id": "serializeAttachmentEnvelope",
         "name": "serializeAttachmentEnvelope()",
-        "summary": "添付の署名対象。messageIdempotencyKey が空だと INVALID_ATTACHMENT_ENVELOPE"
+        "summary": "添付の署名対象。messageIdempotencyKey が空だと INVALID_ATTACHMENT_ENVELOPE",
+        "line": 471,
+        "signature": "export function serializeAttachmentEnvelope(envelope: SignedAttachmentEnvelope): string"
       },
       {
         "id": "serializeAttachmentFilenameAad",
         "name": "serializeAttachmentFilenameAad()",
-        "summary": "添付ファイル名の暗号に使う AAD（メッセージ ID に束縛）。WrappedKey と Chunk の AAD 関数も同種"
+        "summary": "添付ファイル名の暗号に使う AAD（メッセージ ID に束縛）。WrappedKey と Chunk の AAD 関数も同種",
+        "line": 493,
+        "signature": "export function serializeAttachmentFilenameAad(messageId: string): string"
       },
       {
         "id": "serializeVoiceSignalEnvelope",
         "name": "serializeVoiceSignalEnvelope()",
-        "summary": "通話シグナルの署名対象文字列"
+        "summary": "通話シグナルの署名対象文字列",
+        "line": 537,
+        "signature": "export function serializeVoiceSignalEnvelope(envelope: SignedVoiceSignalEnvelope): string"
       },
       {
         "id": "serializeVoiceKeyEnvelope",
         "name": "serializeVoiceKeyEnvelope()",
-        "summary": "通話フレーム鍵の署名対象文字列"
+        "summary": "通話フレーム鍵の署名対象文字列（先頭は VOICE_KEY_PROTOCOL_VERSION）",
+        "line": 616,
+        "signature": "export function serializeVoiceKeyEnvelope(envelope: SignedVoiceKeyEnvelope): string"
       },
       {
         "id": "serializeChannelKeyWrap",
         "name": "serializeChannelKeyWrap()",
-        "summary": "チャンネル鍵の配布 1 件の署名対象。確認応答・中止・フレッシュスタートにも対応する serialize 関数がある"
+        "summary": "チャンネル鍵の配布 1 件の署名対象。確認応答・中止・フレッシュスタートにも対応する serialize 関数がある",
+        "line": 64,
+        "signature": "export function serializeChannelKeyWrap(envelope: SignedChannelKeyWrap): string"
       },
       {
         "id": "serializeDeviceChallengeProof",
         "name": "serializeDeviceChallengeProof()",
-        "summary": "端末がセッション確立時のチャレンジに答える証明の対象文字列"
+        "summary": "端末がセッション確立時のチャレンジに答える証明の対象文字列",
+        "line": 52,
+        "signature": "export function serializeDeviceChallengeProof(userId: string, challenge: string): string"
       },
       {
         "id": "isSequencedMessageEnvelope",
         "name": "isSequencedMessageEnvelope()",
-        "summary": "封筒が v6 の形（deviceSeq が定義済み）かを返す"
+        "summary": "封筒が v6 の形（deviceSeq が定義済み）かを返す",
+        "line": 214,
+        "signature": "export function isSequencedMessageEnvelope(envelope: Pick<SignedMessageEnvelope, 'deviceSeq'>): boolean"
       },
       {
         "id": "isDeviceSequence",
         "name": "isDeviceSequence()",
-        "summary": "値が deviceSeq として有効（1〜MAX_DEVICE_SEQUENCE の整数）かを返す"
+        "summary": "値が deviceSeq として有効（1〜MAX_DEVICE_SEQUENCE の整数）かを返す",
+        "line": 219,
+        "signature": "export function isDeviceSequence(value: unknown): value is number"
       },
       {
         "id": "isValidSeenHeads",
         "name": "isValidSeenHeads()",
-        "summary": "seenHeads がこの端末のイベントとして正しい形（最大 MAX_SEEN_HEADS 件、端末ごとに 1 件、自端末を含まない）かを返す"
+        "summary": "seenHeads がこの端末のイベントとして正しい形（最大 MAX_SEEN_HEADS 件、端末ごとに 1 件、自端末を含まない）かを返す",
+        "line": 227,
+        "signature": "export function isValidSeenHeads(heads: unknown, ownDeviceId: string): heads is SignedEventHead[]"
+      },
+      {
+        "id": "serializeVoiceCallKey",
+        "name": "serializeVoiceCallKey()",
+        "summary": "通話用の鍵の署名対象文字列（版、種別、チャンネル、participantId、端末、公開鍵）",
+        "line": 576,
+        "signature": "export function serializeVoiceCallKey(envelope: SignedVoiceCallKey): string"
+      },
+      {
+        "id": "serializeVoiceKeyWrapInfo",
+        "name": "serializeVoiceKeyWrapInfo()",
+        "summary": "包んだフレーム鍵の HPKE の info。この送信者のこの keyId の鍵として、この受信者にだけ開く",
+        "line": 642,
+        "signature": "export function serializeVoiceKeyWrapInfo(context: VoiceKeyWrapContext): string"
       }
     ],
     "variables": [
       {
         "id": "MESSAGE_CRYPTO_VERSION",
         "name": "MESSAGE_CRYPTO_VERSION",
-        "summary": "メッセージ署名の版 3。FORUM_ = 4（フォーラム）、BOUND_ = 5（参照束縛）、SEQUENCED_MESSAGE_CRYPTO_VERSION = 6（端末ごとの番号）"
+        "summary": "メッセージ署名の版 3。FORUM_ = 4（フォーラム）、BOUND_ = 5（参照束縛）、SEQUENCED_MESSAGE_CRYPTO_VERSION = 6（端末ごとの番号）",
+        "line": 1,
+        "signature": "export const MESSAGE_CRYPTO_VERSION = 3"
       },
       {
         "id": "ATTACHMENT_CRYPTO_VERSION",
         "name": "ATTACHMENT_CRYPTO_VERSION",
-        "summary": "添付署名の版 3。メッセージの idempotencyKey に束縛される（束縛のない版 2 は拒否）"
+        "summary": "添付署名の版 3。メッセージの idempotencyKey に束縛される（束縛のない版 2 は拒否）",
+        "line": 29,
+        "signature": "export const ATTACHMENT_CRYPTO_VERSION = 3"
       },
       {
         "id": "ATTACHMENT_PLAINTEXT_CHUNK_BYTES",
         "name": "ATTACHMENT_PLAINTEXT_CHUNK_BYTES",
-        "summary": "添付の平文チャンク 5MiB。GCM タグ 16 バイト、ナンス接頭辞 8 バイトの定数も同居"
+        "summary": "添付の平文チャンク 5MiB。GCM タグ 16 バイト、ナンス接頭辞 8 バイトの定数も同居",
+        "line": 30,
+        "signature": "export const ATTACHMENT_PLAINTEXT_CHUNK_BYTES = 5 * 1024 * 1024"
       },
       {
         "id": "MAX_VOICE_PARTICIPANTS",
         "name": "MAX_VOICE_PARTICIPANTS",
-        "summary": "通話の最大参加者数 8（VOICE_SIGNAL_PROTOCOL_VERSION と VOICE_KEY_PROTOCOL_VERSION は 1）"
+        "summary": "通話の最大参加者数 8（VOICE_SIGNAL_PROTOCOL_VERSION と VOICE_KEY_PROTOCOL_VERSION は 1）",
+        "line": 34,
+        "signature": "export const MAX_VOICE_PARTICIPANTS = 8"
       },
       {
         "id": "MAX_SEEN_HEADS",
         "name": "MAX_SEEN_HEADS",
-        "summary": "1 つの v6 イベントが受信済みとして名指せる他端末の数 8（deviceSeq の上限 MAX_DEVICE_SEQUENCE は PostgreSQL integer の最大値）"
+        "summary": "1 つの v6 イベントが受信済みとして名指せる他端末の数 8（deviceSeq の上限 MAX_DEVICE_SEQUENCE は PostgreSQL integer の最大値）",
+        "line": 24,
+        "signature": "export const MAX_SEEN_HEADS = 8"
+      },
+      {
+        "id": "VOICE_KEY_PROTOCOL_VERSION",
+        "name": "VOICE_KEY_PROTOCOL_VERSION",
+        "summary": "通話フレーム鍵のプロトコルの版 2（通話用の鍵へ HPKE で暗号化）。版 1 は端末バンドルの RSA 鍵へ暗号化していた",
+        "line": 41,
+        "signature": "export const VOICE_KEY_PROTOCOL_VERSION = 2"
+      },
+      {
+        "id": "VOICE_CALL_PUBLIC_KEY_LENGTH",
+        "name": "VOICE_CALL_PUBLIC_KEY_LENGTH",
+        "summary": "通話用の鍵（32 バイト）の base64 の長さ 44。VOICE_WRAPPED_KEY_LENGTH = 108 は包んだフレーム鍵（80 バイト）の長さ",
+        "line": 43,
+        "signature": "export const VOICE_CALL_PUBLIC_KEY_LENGTH = 44"
+      }
+    ],
+    "undocumented": [
+      {
+        "id": "FORUM_MESSAGE_CRYPTO_VERSION",
+        "kind": "variable",
+        "line": 3,
+        "signature": "export const FORUM_MESSAGE_CRYPTO_VERSION = 4"
+      },
+      {
+        "id": "BOUND_MESSAGE_CRYPTO_VERSION",
+        "kind": "variable",
+        "line": 11,
+        "signature": "export const BOUND_MESSAGE_CRYPTO_VERSION = 5"
+      },
+      {
+        "id": "SEQUENCED_MESSAGE_CRYPTO_VERSION",
+        "kind": "variable",
+        "line": 21,
+        "signature": "export const SEQUENCED_MESSAGE_CRYPTO_VERSION = 6"
+      },
+      {
+        "id": "LEGACY_MESSAGE_CRYPTO_VERSION",
+        "kind": "variable",
+        "line": 22,
+        "signature": "const LEGACY_MESSAGE_CRYPTO_VERSION = 2"
+      },
+      {
+        "id": "MAX_DEVICE_SEQUENCE",
+        "kind": "variable",
+        "line": 26,
+        "signature": "export const MAX_DEVICE_SEQUENCE = 2_147_483_647"
+      },
+      {
+        "id": "ATTACHMENT_GCM_TAG_BYTES",
+        "kind": "variable",
+        "line": 31,
+        "signature": "export const ATTACHMENT_GCM_TAG_BYTES = 16"
+      },
+      {
+        "id": "ATTACHMENT_NONCE_PREFIX_BYTES",
+        "kind": "variable",
+        "line": 32,
+        "signature": "export const ATTACHMENT_NONCE_PREFIX_BYTES = 8"
+      },
+      {
+        "id": "VOICE_SIGNAL_PROTOCOL_VERSION",
+        "kind": "variable",
+        "line": 33,
+        "signature": "export const VOICE_SIGNAL_PROTOCOL_VERSION = 1"
+      },
+      {
+        "id": "VOICE_WRAPPED_KEY_LENGTH",
+        "kind": "variable",
+        "line": 48,
+        "signature": "export const VOICE_WRAPPED_KEY_LENGTH = 108"
+      },
+      {
+        "id": "ATTACHMENT_CHUNK_AAD_FORMAT",
+        "kind": "variable",
+        "line": 49,
+        "signature": "export const ATTACHMENT_CHUNK_AAD_FORMAT = ..."
+      },
+      {
+        "id": "SignedChannelKeyAcknowledgement",
+        "kind": "type",
+        "line": 76,
+        "signature": "export interface SignedChannelKeyAcknowledgement extends SignedChannelKeyWrap { ... }"
+      },
+      {
+        "id": "serializeChannelKeyAcknowledgement",
+        "kind": "function",
+        "line": 82,
+        "signature": "export function serializeChannelKeyAcknowledgement(envelope: SignedChannelKeyAcknowledgement): string"
+      },
+      {
+        "id": "SignedChannelKeyEpochAbort",
+        "kind": "type",
+        "line": 96,
+        "signature": "export interface SignedChannelKeyEpochAbort { ... }"
+      },
+      {
+        "id": "serializeChannelKeyEpochAbort",
+        "kind": "function",
+        "line": 104,
+        "signature": "export function serializeChannelKeyEpochAbort(envelope: SignedChannelKeyEpochAbort): string"
+      },
+      {
+        "id": "SignedChannelKeyFreshStart",
+        "kind": "type",
+        "line": 115,
+        "signature": "export interface SignedChannelKeyFreshStart { ... }"
+      },
+      {
+        "id": "serializeChannelKeyFreshStart",
+        "kind": "function",
+        "line": 123,
+        "signature": "export function serializeChannelKeyFreshStart(envelope: SignedChannelKeyFreshStart): string"
+      },
+      {
+        "id": "boundReference",
+        "kind": "function",
+        "line": 250,
+        "signature": "function boundReference(id: string | null | undefined, binding: SignedEventReference | null | undefined)"
+      },
+      {
+        "id": "boundEnvelopeContext",
+        "kind": "function",
+        "line": 264,
+        "signature": "function boundEnvelopeContext(envelope: Pick< SignedMessageEnvelope, 'type' | 'channelId' | 'authorId' | 'deviceId' | 'keyVersion' | 'idempotencyKey' | 'refMessageId' | 'broadcastMention' | 'postId' | 'refBinding' | 'postBinding' >): unknow ..."
+      },
+      {
+        "id": "sequencedEnvelopeContext",
+        "kind": "function",
+        "line": 293,
+        "signature": "function sequencedEnvelopeContext(envelope: Pick< SignedMessageEnvelope, 'type' | 'channelId' | 'authorId' | 'deviceId' | 'keyVersion' | 'idempotencyKey' | 'refMessageId' | 'broadcastMention' | 'postId' | 'refBinding' | 'postBinding' | 'dev ..."
+      },
+      {
+        "id": "assertForumEnvelope",
+        "kind": "function",
+        "line": 436,
+        "signature": "function assertForumEnvelope(envelope: Pick<SignedMessageEnvelope, 'type' | 'broadcastMention' | 'postId'>): void"
+      },
+      {
+        "id": "serializeAttachmentWrappedKeyAad",
+        "kind": "function",
+        "line": 497,
+        "signature": "export function serializeAttachmentWrappedKeyAad(messageId: string, uploadId: string): string"
+      },
+      {
+        "id": "serializeAttachmentChunkAad",
+        "kind": "function",
+        "line": 501,
+        "signature": "export function serializeAttachmentChunkAad(uploadId: string, messageId: string, index: number, chunkCount: number, plaintextSize: number): string"
+      },
+      {
+        "id": "VoiceSignalKind",
+        "kind": "type",
+        "line": 511,
+        "signature": "export type VoiceSignalKind = 'offer' | 'answer' | 'ice'"
+      },
+      {
+        "id": "VoiceChannelPresence",
+        "kind": "type",
+        "line": 670,
+        "signature": "export interface VoiceChannelPresence { ... }"
+      },
+      {
+        "id": "VoiceIceServer",
+        "kind": "type",
+        "line": 675,
+        "signature": "export interface VoiceIceServer { ... }"
       }
     ]
   },
@@ -166,7 +420,8 @@
     {
       "id": "SignedVoiceKeyEnvelope",
       "name": "SignedVoiceKeyEnvelope",
-      "summary": "SFU 通話でのフレーム鍵を 1 人の参加者へ送る封筒。受信端末の鍵で暗号化し、送信端末が署名する"
+      "summary": "SFU 通話でのフレーム鍵を 1 人の参加者へ送る封筒。受信者がその通話用に示した鍵へ HPKE で暗号化し、送信端末が署名する",
+      "document": "鍵プロトコル 2（`VOICE_KEY_PROTOCOL_VERSION`）。`wrappedKey` は 80 バイト（HPKE の encapsulated key 32、暗号化した 32 バイトのフレーム鍵とタグ 16）の base64。HPKE は RFC 9180 の DHKEM(X25519, HKDF-SHA256)・HKDF-SHA256・AES-128-GCM で、チャンネルのグループが使うものと同じ。宛先の鍵は [[#SignedVoiceCallKey]]、束縛する文脈は [[#serializeVoiceKeyWrapInfo]]。版 1 は受信端末のバンドルの RSA 鍵へ暗号化していた。版は署名対象に入るので、版 1 のメッセージはここでは検証に通らない。"
     },
     {
       "id": "SignedChannelKeyWrap",
@@ -176,12 +431,29 @@
     {
       "id": "VoiceParticipant",
       "name": "VoiceParticipant",
-      "summary": "通話参加者（participantId, userId, deviceId, muted, speaking, joinedAt）。VoiceChannelPresence と VoiceIceServer も同居"
+      "summary": "通話参加者（participantId, userId, deviceId, muted, speaking, joinedAt、任意の callKey）。VoiceChannelPresence なども同居",
+      "document": "`callKey`（[[#VoiceCallKey]]）は、メディアサーバー経由の通話で、その通話の参加者にだけ送られる内容（参加への応答と、誰かが参加した通知）にだけ入る。在席の通知、状態の更新、直接の通話には入らない。"
     },
     {
       "id": "SignedEventHead",
       "name": "SignedEventHead",
       "summary": "v6 が名指すチャンネル内の 1 端末のイベント（deviceId, deviceSeq, 著者が署名した idempotencyKey）。同じ番号に異なるキーがあれば、サーバーが利用者ごとに違うイベントを見せた証拠"
+    },
+    {
+      "id": "SignedVoiceCallKey",
+      "name": "SignedVoiceCallKey",
+      "summary": "参加者が 1 回の通話のために示す鍵（X25519 公開鍵）の署名対象。チャンネル、その通話用の participantId、端末に束縛する",
+      "document": "端末は参加するときに鍵の組を作り、公開側に署名してほかの参加者へ示す。ほかの参加者はフレーム鍵をこの鍵へ暗号化する。秘密側は通話の間だけメモリに置くので、通話が終わるとその通話のフレーム鍵は開けない。別の参加者・端末・チャンネルのために示された鍵は拒否する。署名を付けた形は [[#VoiceCallKey]]。"
+    },
+    {
+      "id": "VoiceCallKey",
+      "name": "VoiceCallKey",
+      "summary": "参加者の通話用の鍵と、その端末の署名（publicKey, signature）"
+    },
+    {
+      "id": "VoiceKeyWrapContext",
+      "name": "VoiceKeyWrapContext",
+      "summary": "包んだフレーム鍵が誰の鍵で誰宛てかを表す組（channelId、送信・受信の participantId と deviceId、keyId）"
     }
   ],
   "functions": [
@@ -224,7 +496,7 @@
     {
       "id": "serializeVoiceKeyEnvelope",
       "name": "serializeVoiceKeyEnvelope()",
-      "summary": "通話フレーム鍵の署名対象文字列"
+      "summary": "通話フレーム鍵の署名対象文字列（先頭は VOICE_KEY_PROTOCOL_VERSION）"
     },
     {
       "id": "serializeChannelKeyWrap",
@@ -250,6 +522,17 @@
       "id": "isValidSeenHeads",
       "name": "isValidSeenHeads()",
       "summary": "seenHeads がこの端末のイベントとして正しい形（最大 MAX_SEEN_HEADS 件、端末ごとに 1 件、自端末を含まない）かを返す"
+    },
+    {
+      "id": "serializeVoiceCallKey",
+      "name": "serializeVoiceCallKey()",
+      "summary": "通話用の鍵の署名対象文字列（版、種別、チャンネル、participantId、端末、公開鍵）"
+    },
+    {
+      "id": "serializeVoiceKeyWrapInfo",
+      "name": "serializeVoiceKeyWrapInfo()",
+      "summary": "包んだフレーム鍵の HPKE の info。この送信者のこの keyId の鍵として、この受信者にだけ開く",
+      "document": "別の参加者のメッセージへ写した鍵や、別の keyId を付けた鍵は開かない。"
     }
   ],
   "variables": [
@@ -277,6 +560,16 @@
       "id": "MAX_SEEN_HEADS",
       "name": "MAX_SEEN_HEADS",
       "summary": "1 つの v6 イベントが受信済みとして名指せる他端末の数 8（deviceSeq の上限 MAX_DEVICE_SEQUENCE は PostgreSQL integer の最大値）"
+    },
+    {
+      "id": "VOICE_KEY_PROTOCOL_VERSION",
+      "name": "VOICE_KEY_PROTOCOL_VERSION",
+      "summary": "通話フレーム鍵のプロトコルの版 2（通話用の鍵へ HPKE で暗号化）。版 1 は端末バンドルの RSA 鍵へ暗号化していた"
+    },
+    {
+      "id": "VOICE_CALL_PUBLIC_KEY_LENGTH",
+      "name": "VOICE_CALL_PUBLIC_KEY_LENGTH",
+      "summary": "通話用の鍵（32 バイト）の base64 の長さ 44。VOICE_WRAPPED_KEY_LENGTH = 108 は包んだフレーム鍵（80 バイト）の長さ"
     }
   ]
 }

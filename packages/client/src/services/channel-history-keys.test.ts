@@ -4,8 +4,10 @@ import { mlsGroupId, serializeChannelKeyWrap, type User } from '@alparts/shared'
 // Which source each version key may come from (DESIGN §6.4, [sec-7]): keys of
 // a continuous group come only from that group or from a backup whose
 // commitment agrees with what this device verified; earlier versions keep
-// the per-device deliveries. The device session runs on an in-memory key
-// store; group sync is stubbed.
+// the per-device deliveries. Those were encrypted to the RSA key of a device
+// registered before identity version 2, so the device here is such a device,
+// found in an in-memory key store as an earlier release left it; group sync
+// is stubbed.
 
 const mocks = vi.hoisted(() => ({
   storage: new Map<string, string>(),
@@ -13,6 +15,7 @@ const mocks = vi.hoisted(() => ({
     getDevices: vi.fn(),
     getDeviceChallenge: vi.fn(),
     registerDevice: vi.fn(),
+    bindDevice: vi.fn(),
     getKeyRecipients: vi.fn(),
     getChannelKeys: vi.fn(),
     getChannelDeviceDirectory: vi.fn(),
@@ -79,7 +82,6 @@ import {
   getChannelKeysForVersions,
   hasChannelHistoryKeys,
   saveRecoveredChannelKey,
-  wrapVoiceKey,
 } from './crypto.service';
 import { localGroupView, syncChannelGroup } from './mls-group.service';
 import { toBase64 } from './security-storage';
@@ -88,9 +90,8 @@ const userId = '11111111-1111-4111-8111-111111111111';
 const deviceId = '22222222-2222-4222-8222-222222222222';
 const channelId = '33333333-3333-4333-8333-333333333333';
 
-/** The few IndexedDB calls the device key store makes, in memory. */
-function memoryIndexedDb() {
-  const data = new Map<IDBValidKey, unknown>();
+/** The few IndexedDB calls the device key store makes, in memory, starting from `data`. */
+function memoryIndexedDb(data = new Map<IDBValidKey, unknown>()) {
   const later = (run: () => void) => setTimeout(run, 0);
   const request = <T>(result: T) => {
     const pending: { result: T; onsuccess: (() => void) | null; onerror: (() => void) | null } = {
@@ -174,7 +175,7 @@ async function memberDevice() {
   mocks.api.getChannelDeviceDirectory.mockResolvedValue([member]);
   /** `raw` wrapped to this device's RSA key: a delivery that does not come from MLS. */
   return async (version: number, raw: Uint8Array): Promise<ChannelKeyDelivery> => {
-    const encryptedKey = await wrapVoiceKey(raw, getActiveDevice().identityKey);
+    const encryptedKey = await legacyWrap(raw, getActiveDevice().identityKey);
     const keyCommitment = await commitmentOf(raw);
     const wrap = serializeChannelKeyWrap({ channelId, keyVersion: version, keyCommitment, recipientDeviceId: deviceId, encryptedKey });
     const signature = await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, pair.privateKey, new TextEncoder().encode(wrap));
@@ -190,6 +191,47 @@ async function memberDevice() {
       confirmedAt: '2026-10-01T00:00:00.000Z',
       createdAt: '2026-10-01T00:00:00.000Z',
     };
+  };
+}
+
+/** RSA-OAEP to the encryption key of a version 1 bundle, as deliveries were made before MLS groups. */
+async function legacyWrap(raw: Uint8Array, identityKey: string): Promise<string> {
+  const { n, e } = (JSON.parse(identityKey) as { encryptionKey: JsonWebKey }).encryptionKey;
+  const publicKey = await crypto.subtle.importKey(
+    'jwk',
+    { kty: 'RSA', n, e, alg: 'RSA-OAEP-256', ext: true },
+    { name: 'RSA-OAEP', hash: 'SHA-256' },
+    false,
+    ['encrypt'],
+  );
+  return toBase64(new Uint8Array(await crypto.subtle.encrypt({ name: 'RSA-OAEP' }, publicKey, raw as Uint8Array<ArrayBuffer>)));
+}
+
+/** What a browser of an earlier release kept for its device: both private keys and the version 1 bundle. */
+async function legacyDeviceRecords(): Promise<{ identityKey: string; records: Map<IDBValidKey, unknown> }> {
+  const encryption = await crypto.subtle.generateKey({
+    name: 'RSA-OAEP',
+    modulusLength: 2048,
+    publicExponent: new Uint8Array([1, 0, 1]),
+    hash: 'SHA-256',
+  }, false, ['encrypt', 'decrypt']);
+  const signing = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign', 'verify']);
+  const encryptionKey = await crypto.subtle.exportKey('jwk', encryption.publicKey);
+  const signingKey = await crypto.subtle.exportKey('jwk', signing.publicKey);
+  // The spelling the server keeps for a version 1 bundle.
+  const identityKey = JSON.stringify({
+    version: 1,
+    encryptionKey: { kty: 'RSA', n: encryptionKey.n, e: encryptionKey.e, alg: 'RSA-OAEP-256', ext: true, key_ops: ['encrypt'] },
+    signingKey: { kty: 'EC', crv: 'P-256', x: signingKey.x, y: signingKey.y, alg: 'ES256', ext: true, key_ops: ['verify'] },
+  });
+  return {
+    identityKey,
+    records: new Map<IDBValidKey, unknown>([
+      [`device:${userId}:encryption-private`, encryption.privateKey],
+      [`device:${userId}:signing-private`, signing.privateKey],
+      [`device:${userId}:identity`, identityKey],
+      [`device:${userId}:id`, deviceId],
+    ]),
   };
 }
 
@@ -231,23 +273,24 @@ function serverState(change: Partial<ChannelKeyRecipientState> = {}): ChannelKey
 }
 
 beforeAll(async () => {
-  vi.stubGlobal('indexedDB', memoryIndexedDb());
+  const legacy = await legacyDeviceRecords();
+  vi.stubGlobal('indexedDB', memoryIndexedDb(legacy.records));
   vi.stubGlobal('navigator', {
     platform: 'test',
     locks: { request: (_name: string, run: () => unknown) => run() },
   });
-  let registered = '';
-  mocks.api.getDevices.mockResolvedValue([]);
+  const registered = { id: deviceId, identityKey: legacy.identityKey, approvedAt: '2026-10-01T00:00:00.000Z' };
+  mocks.api.getDevices.mockResolvedValue([registered]);
   mocks.api.getDeviceChallenge.mockResolvedValue({ challenge: 'challenge' });
-  mocks.api.registerDevice.mockImplementation(async (_name: string, identityKey: string) => {
-    registered = identityKey;
-    return { id: deviceId, identityKey, approvedAt: '2026-10-01T00:00:00.000Z' };
-  });
+  mocks.api.bindDevice.mockResolvedValue(registered);
   mocks.verifiedDirectory.mockImplementation(async () => ({
-    devices: { [deviceId]: { identityKey: registered, approved: true, revoked: false } },
+    devices: { [deviceId]: { identityKey: legacy.identityKey, approved: true, revoked: false } },
   }));
   await ensureDeviceSession({ id: userId } as User);
   expect(getActiveDevice().deviceId).toBe(deviceId);
+  // The device keeps the identity it registered with: no new one is made for it.
+  expect(getActiveDevice().identityKey).toBe(legacy.identityKey);
+  expect(mocks.api.registerDevice).not.toHaveBeenCalled();
 }, 60_000);
 
 afterAll(() => {

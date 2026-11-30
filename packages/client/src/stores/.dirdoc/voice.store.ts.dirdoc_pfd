@@ -2,7 +2,7 @@
   "format": "dirdoc/pfd",
   "version": 1,
   "target": "voice.store.ts",
-  "target_hash": "sha256:e0cb879f91d27a585bbd36d931411421dde34e58d5c420860ee7038868854e1f",
+  "target_hash": "sha256:0c5eee163dcaba6f75fb8c712f435a5679af1a987979c106cfa9b517316adbd0",
   "summary": "音声通話（直接接続とメディアサーバー経由）の参加・退出・ミュート・デバイス選択と参加者一覧のストア",
   "overview": {
     "types": [
@@ -10,28 +10,28 @@
         "id": "VoiceCallStatus",
         "name": "VoiceCallStatus",
         "summary": "通話の状態（idle / joining / connected / error）",
-        "line": 34,
+        "line": 42,
         "signature": "export type VoiceCallStatus = 'idle' | 'joining' | 'connected' | 'error'"
       },
       {
         "id": "VoiceCallMode",
         "name": "VoiceCallMode",
         "summary": "発話方式（voice-activity / push-to-talk）",
-        "line": 35,
+        "line": 43,
         "signature": "export type VoiceCallMode = 'voice-activity' | 'push-to-talk'"
       },
       {
         "id": "VoiceConnectionQuality",
         "name": "VoiceConnectionQuality",
         "summary": "接続品質（connecting / good / fair / poor）",
-        "line": 36,
+        "line": 44,
         "signature": "export type VoiceConnectionQuality = 'connecting' | 'good' | 'fair' | 'poor'"
       },
       {
         "id": "VoiceMediaDevice",
         "name": "VoiceMediaDevice",
         "summary": "入出力デバイスの ID とラベル",
-        "line": 38,
+        "line": 46,
         "signature": "export interface VoiceMediaDevice { ... }"
       }
     ],
@@ -40,14 +40,14 @@
         "id": "useVoiceStore",
         "name": "useVoiceStore",
         "summary": "通話状態、参加者、ミュート、デバイス選択と join / leave などの操作",
-        "line": 144,
+        "line": 158,
         "signature": "export const useVoiceStore = ..."
       },
       {
         "id": "getRemoteVoiceStream",
         "name": "getRemoteVoiceStream()",
         "summary": "参加者 ID に対応する受信音声ストリームを返す",
-        "line": 419,
+        "line": 448,
         "signature": "export function getRemoteVoiceStream(participantId: string): MediaStream | null"
       }
     ],
@@ -56,541 +56,565 @@
       {
         "id": "VoiceState",
         "kind": "type",
-        "line": 43,
+        "line": 51,
         "signature": "interface VoiceState { ... }"
       },
       {
         "id": "DeviceDirectoryEntry",
         "kind": "type",
-        "line": 74,
+        "line": 82,
         "signature": "interface DeviceDirectoryEntry { ... }"
       },
       {
         "id": "VoiceSocketListeners",
         "kind": "type",
-        "line": 80,
+        "line": 88,
         "signature": "interface VoiceSocketListeners { ... }"
       },
       {
         "id": "UUID",
         "kind": "variable",
-        "line": 92,
+        "line": 100,
         "signature": "const UUID = ..."
       },
       {
         "id": "PARTICIPANT_ID",
         "kind": "variable",
-        "line": 93,
+        "line": 101,
         "signature": "const PARTICIPANT_ID = /^[A-Za-z0-9_-]{1,128}$/"
       },
       {
         "id": "SIGNAL_ACK_TIMEOUT_MS",
         "kind": "variable",
-        "line": 94,
+        "line": 102,
         "signature": "const SIGNAL_ACK_TIMEOUT_MS = 10_000"
       },
       {
         "id": "callGeneration",
         "kind": "variable",
-        "line": 96,
+        "line": 104,
         "signature": "let callGeneration = 0"
       },
       {
         "id": "inputSwitchGeneration",
         "kind": "variable",
-        "line": 97,
+        "line": 105,
         "signature": "let inputSwitchGeneration = 0"
       },
       {
         "id": "serverJoinedChannelId",
         "kind": "variable",
-        "line": 98,
+        "line": 106,
         "signature": "let serverJoinedChannelId: string | null = null"
       },
       {
         "id": "localStream",
         "kind": "variable",
-        "line": 99,
+        "line": 107,
         "signature": "let localStream: MediaStream | null = null"
       },
       {
         "id": "runtimeIceServers",
         "kind": "variable",
-        "line": 100,
+        "line": 108,
         "signature": "let runtimeIceServers: RTCIceServer[] = []"
       },
       {
         "id": "listeners",
         "kind": "variable",
-        "line": 101,
+        "line": 109,
         "signature": "let listeners: VoiceSocketListeners | null = null"
       },
       {
         "id": "directoryPromise",
         "kind": "variable",
-        "line": 102,
+        "line": 110,
         "signature": "let directoryPromise: Promise<Map<string, DeviceDirectoryEntry>> | null = null"
       },
       {
         "id": "levelContext",
         "kind": "variable",
-        "line": 103,
+        "line": 111,
         "signature": "let levelContext: AudioContext | null = null"
       },
       {
         "id": "levelSource",
         "kind": "variable",
-        "line": 104,
+        "line": 112,
         "signature": "let levelSource: MediaStreamAudioSourceNode | null = null"
       },
       {
         "id": "levelAnalyser",
         "kind": "variable",
-        "line": 105,
+        "line": 113,
         "signature": "let levelAnalyser: AnalyserNode | null = null"
       },
       {
         "id": "levelTimer",
         "kind": "variable",
-        "line": 106,
+        "line": 114,
         "signature": "let levelTimer: ReturnType<typeof setInterval> | null = null"
       },
       {
         "id": "statsTimer",
         "kind": "variable",
-        "line": 107,
+        "line": 115,
         "signature": "let statsTimer: ReturnType<typeof setInterval> | null = null"
       },
       {
         "id": "statsRunning",
         "kind": "variable",
-        "line": 108,
+        "line": 116,
         "signature": "let statsRunning = false"
       },
       {
         "id": "lastSpeakingTransitionAt",
         "kind": "variable",
-        "line": 109,
+        "line": 117,
         "signature": "let lastSpeakingTransitionAt = 0"
       },
       {
         "id": "voiceCandidate",
         "kind": "variable",
-        "line": 110,
+        "line": 118,
         "signature": "let voiceCandidate = false"
       },
       {
         "id": "voiceCandidateSamples",
         "kind": "variable",
-        "line": 111,
+        "line": 119,
         "signature": "let voiceCandidateSamples = 0"
       },
       {
         "id": "lastPublishedVoiceState",
         "kind": "variable",
-        "line": 112,
+        "line": 120,
         "signature": "let lastPublishedVoiceState = ''"
       },
       {
         "id": "incomingSequences",
         "kind": "variable",
-        "line": 113,
+        "line": 121,
         "signature": "const incomingSequences = new VoiceSignalSequenceTracker()"
       },
       {
         "id": "MAX_PENDING_VOICE_OPERATIONS_PER_PEER",
         "kind": "variable",
-        "line": 114,
+        "line": 122,
         "signature": "const MAX_PENDING_VOICE_OPERATIONS_PER_PEER = 64"
       },
       {
         "id": "outboundSequences",
         "kind": "variable",
-        "line": 115,
+        "line": 123,
         "signature": "const outboundSequences = new Map<string"
       },
       {
         "id": "number",
         "kind": "variable",
-        "line": 115,
+        "line": 123,
         "signature": "const number>()"
       },
       {
         "id": "outboundQueues",
         "kind": "variable",
-        "line": 116,
+        "line": 124,
         "signature": "const outboundQueues = new Map<string"
       },
       {
         "id": "Promise",
         "kind": "variable",
-        "line": 116,
+        "line": 124,
         "signature": "const Promise<void>>()"
       },
       {
         "id": "outboundQueueDepths",
         "kind": "variable",
-        "line": 117,
+        "line": 125,
         "signature": "const outboundQueueDepths = new Map<string"
       },
       {
         "id": "peers",
         "kind": "variable",
-        "line": 118,
+        "line": 126,
         "signature": "const peers = new Map<string"
       },
       {
         "id": "RTCPeerConnection",
         "kind": "variable",
-        "line": 118,
+        "line": 126,
         "signature": "const RTCPeerConnection>()"
       },
       {
         "id": "ignoredOffers",
         "kind": "variable",
-        "line": 119,
+        "line": 127,
         "signature": "const ignoredOffers = new Set<string>()"
       },
       {
         "id": "peerQueues",
         "kind": "variable",
-        "line": 120,
+        "line": 128,
         "signature": "const peerQueues = new Map<string"
       },
       {
         "id": "peerQueueDepths",
         "kind": "variable",
-        "line": 121,
+        "line": 129,
         "signature": "const peerQueueDepths = new Map<string"
       },
       {
         "id": "pendingIce",
         "kind": "variable",
-        "line": 122,
+        "line": 130,
         "signature": "const pendingIce = new Map<string"
       },
       {
         "id": "RTCIceCandidateInit",
         "kind": "variable",
-        "line": 122,
+        "line": 130,
         "signature": "const RTCIceCandidateInit[]>()"
       },
       {
         "id": "remoteStreams",
         "kind": "variable",
-        "line": 123,
+        "line": 131,
         "signature": "const remoteStreams = new Map<string"
       },
       {
         "id": "MediaStream",
         "kind": "variable",
-        "line": 123,
+        "line": 131,
         "signature": "const MediaStream>()"
       },
       {
         "id": "sfu",
         "kind": "variable",
-        "line": 125,
+        "line": 133,
         "signature": "let sfu: VoiceSfuSession | null = null"
       },
       {
         "id": "frameKeys",
         "kind": "variable",
-        "line": 126,
+        "line": 134,
         "signature": "let frameKeys: VoiceFrameKeys | null = null"
       },
       {
         "id": "callMedia",
         "kind": "variable",
-        "line": 127,
+        "line": 135,
         "signature": "let callMedia: 'p2p' | 'sfu' = 'p2p'"
+      },
+      {
+        "id": "callKeys",
+        "kind": "variable",
+        "line": 141,
+        "signature": "const callKeys = new Map<string"
+      },
+      {
+        "id": "VoiceCallKey",
+        "kind": "variable",
+        "line": 141,
+        "signature": "const VoiceCallKey>()"
       },
       {
         "id": "MAX_PENDING_KEY_MESSAGES",
         "kind": "variable",
-        "line": 129,
+        "line": 143,
         "signature": "const MAX_PENDING_KEY_MESSAGES = 64"
       },
       {
         "id": "pendingKeyMessages",
         "kind": "variable",
-        "line": 130,
+        "line": 144,
         "signature": "const pendingKeyMessages: Array<{ envelope: SignedVoiceKeyEnvelope; signature: string }> = []"
       },
       {
         "id": "idleProjection",
         "kind": "variable",
-        "line": 132,
+        "line": 146,
         "signature": "const idleProjection = {...}"
       },
       {
         "id": "VoiceUnsupportedError",
         "kind": "type",
-        "line": 424,
+        "line": 453,
         "signature": "class VoiceUnsupportedError extends Error { ... }"
       },
       {
         "id": "currentPeers",
         "kind": "function",
-        "line": 426,
+        "line": 455,
         "signature": "function currentPeers()"
+      },
+      {
+        "id": "withoutCallKey",
+        "kind": "function",
+        "line": 465,
+        "signature": "function withoutCallKey(participant: VoiceParticipant): VoiceParticipant"
+      },
+      {
+        "id": "createOwnCallKey",
+        "kind": "function",
+        "line": 471,
+        "signature": "async function createOwnCallKey(channelId: string, participantId: string, deviceId: string): Promise<{ pair: VoiceCallKeyPair; shown: VoiceCallKey }>"
       },
       {
         "id": "requestSfu",
         "kind": "function",
-        "line": 434,
+        "line": 487,
         "signature": "async function requestSfu(event: string, payload: unknown, generation: number): Promise<unknown>"
       },
       {
         "id": "SFU_RESTART_DELAYS_MS",
         "kind": "variable",
-        "line": 440,
+        "line": 493,
         "signature": "const SFU_RESTART_DELAYS_MS = [1_000, 2_000, 4_000, 8_000]"
       },
       {
         "id": "restartSfuCall",
         "kind": "function",
-        "line": 443,
+        "line": 496,
         "signature": "async function restartSfuCall(generation: number): Promise<void>"
       },
       {
         "id": "startSfuCall",
         "kind": "function",
-        "line": 482,
-        "signature": "async function startSfuCall(channelId: string, self: VoiceParticipant, generation: number): Promise<void>"
+        "line": 535,
+        "signature": "async function startSfuCall(channelId: string, self: VoiceParticipant, generation: number, ownCallKey: VoiceCallKeyPair): Promise<void>"
       },
       {
         "id": "assertVoiceBrowserSupport",
         "kind": "function",
-        "line": 544,
+        "line": 603,
         "signature": "function assertVoiceBrowserSupport(): void"
       },
       {
         "id": "acquireAudioStream",
         "kind": "function",
-        "line": 552,
+        "line": 611,
         "signature": "async function acquireAudioStream(deviceId: string): Promise<MediaStream>"
       },
       {
         "id": "isMissingMediaDevice",
         "kind": "function",
-        "line": 583,
+        "line": 642,
         "signature": "function isMissingMediaDevice(error: unknown): boolean"
       },
       {
         "id": "attachVoiceListeners",
         "kind": "function",
-        "line": 587,
+        "line": 646,
         "signature": "function attachVoiceListeners(socket: Socket, generation: number, channelId: string): void"
       },
       {
         "id": "detachVoiceListeners",
         "kind": "function",
-        "line": 698,
+        "line": 761,
         "signature": "function detachVoiceListeners(): void"
       },
       {
         "id": "refreshMediaDevices",
         "kind": "function",
-        "line": 713,
+        "line": 776,
         "signature": "function refreshMediaDevices(): void"
       },
       {
         "id": "processIncomingSignal",
         "kind": "function",
-        "line": 717,
+        "line": 780,
         "signature": "async function processIncomingSignal(envelope: SignedVoiceSignalEnvelope, signature: string, generation: number): Promise<void>"
       },
       {
         "id": "createPeer",
         "kind": "function",
-        "line": 804,
+        "line": 867,
         "signature": "function createPeer(participantId: string, generation: number): RTCPeerConnection"
       },
       {
         "id": "sendDescription",
         "kind": "function",
-        "line": 844,
+        "line": 907,
         "signature": "async function sendDescription(description: RTCSessionDescription, targetParticipantId: string, generation: number): Promise<void>"
       },
       {
         "id": "sendIceCandidate",
         "kind": "function",
-        "line": 860,
+        "line": 923,
         "signature": "async function sendIceCandidate(candidate: RTCIceCandidate, targetParticipantId: string, generation: number): Promise<void>"
       },
       {
         "id": "currentSignalContext",
         "kind": "function",
-        "line": 876,
+        "line": 939,
         "signature": "function currentSignalContext(targetParticipantId: string, generation: number)"
       },
       {
         "id": "sendSignedSignal",
         "kind": "function",
-        "line": 893,
+        "line": 956,
         "signature": "async function sendSignedSignal(envelope: SignedVoiceSignalEnvelope, generation: number): Promise<void>"
       },
       {
         "id": "nextOutboundSignalSequence",
         "kind": "function",
-        "line": 915,
+        "line": 978,
         "signature": "function nextOutboundSignalSequence(targetParticipantId: string): number"
       },
       {
         "id": "flushPendingIce",
         "kind": "function",
-        "line": 923,
+        "line": 986,
         "signature": "async function flushPendingIce(participantId: string, peer: RTCPeerConnection): Promise<void>"
       },
       {
         "id": "enqueuePeerOperation",
         "kind": "function",
-        "line": 929,
+        "line": 992,
         "signature": "function enqueuePeerOperation(participantId: string, operation: () => Promise<void>): Promise<void>"
       },
       {
         "id": "decrementQueueDepth",
         "kind": "function",
-        "line": 946,
+        "line": 1009,
         "signature": "function decrementQueueDepth(depths: Map<string, number>, participantId: string): void"
       },
       {
         "id": "loadDeviceDirectory",
         "kind": "function",
-        "line": 952,
+        "line": 1015,
         "signature": "async function loadDeviceDirectory(channelId: string): Promise<Map<string, DeviceDirectoryEntry>>"
       },
       {
         "id": "startLocalLevelMonitoring",
         "kind": "function",
-        "line": 982,
+        "line": 1045,
         "signature": "function startLocalLevelMonitoring(generation: number): void"
       },
       {
         "id": "stopLocalLevelMonitoring",
         "kind": "function",
-        "line": 1026,
+        "line": 1089,
         "signature": "function stopLocalLevelMonitoring(): void"
       },
       {
         "id": "applyTransmissionState",
         "kind": "function",
-        "line": 1039,
+        "line": 1102,
         "signature": "function applyTransmissionState(): void"
       },
       {
         "id": "isTransmissionEnabled",
         "kind": "function",
-        "line": 1046,
+        "line": 1109,
         "signature": "function isTransmissionEnabled(): boolean"
       },
       {
         "id": "updateSelfProjection",
         "kind": "function",
-        "line": 1051,
+        "line": 1114,
         "signature": "function updateSelfProjection(): void"
       },
       {
         "id": "publishLocalVoiceState",
         "kind": "function",
-        "line": 1067,
+        "line": 1130,
         "signature": "function publishLocalVoiceState(): void"
       },
       {
         "id": "startConnectionStats",
         "kind": "function",
-        "line": 1077,
+        "line": 1140,
         "signature": "function startConnectionStats(generation: number): void"
       },
       {
         "id": "measureConnectionQuality",
         "kind": "function",
-        "line": 1082,
+        "line": 1145,
         "signature": "async function measureConnectionQuality(generation: number): Promise<void>"
       },
       {
         "id": "worseQuality",
         "kind": "function",
-        "line": 1127,
+        "line": 1190,
         "signature": "function worseQuality(left: VoiceConnectionQuality, right: VoiceConnectionQuality): VoiceConnectionQuality"
       },
       {
         "id": "numberStat",
         "kind": "function",
-        "line": 1132,
+        "line": 1195,
         "signature": "function numberStat(value: unknown): number"
       },
       {
         "id": "removePeer",
         "kind": "function",
-        "line": 1136,
+        "line": 1199,
         "signature": "function removePeer(participantId: string): void"
       },
       {
         "id": "cue",
         "kind": "function",
-        "line": 1158,
+        "line": 1221,
         "signature": "function cue(name: VoiceCue): void"
       },
       {
         "id": "bumpRemoteStreamRevision",
         "kind": "function",
-        "line": 1162,
+        "line": 1225,
         "signature": "function bumpRemoteStreamRevision(): void"
       },
       {
         "id": "teardownVoiceRuntime",
         "kind": "function",
-        "line": 1166,
+        "line": 1229,
         "signature": "function teardownVoiceRuntime(notifyServer: boolean): void"
       },
       {
         "id": "stopStream",
         "kind": "function",
-        "line": 1212,
+        "line": 1276,
         "signature": "function stopStream(stream: MediaStream | null): void"
       },
       {
         "id": "noteVoiceError",
         "kind": "function",
-        "line": 1216,
+        "line": 1280,
         "signature": "function noteVoiceError(message: string): void"
       },
       {
         "id": "isParticipantLeft",
         "kind": "function",
-        "line": 1220,
+        "line": 1284,
         "signature": "function isParticipantLeft(value: unknown, channelId: string): value is"
       },
       {
         "id": "isSuccessfulAcknowledgement",
         "kind": "function",
-        "line": 1232,
+        "line": 1296,
         "signature": "function isSuccessfulAcknowledgement(value: unknown): boolean"
       },
       {
         "id": "emitAcknowledged",
         "kind": "function",
-        "line": 1237,
+        "line": 1301,
         "signature": "async function emitAcknowledged(socket: Socket, event: string, payload: unknown): Promise<unknown>"
       },
       {
         "id": "waitForSocketConnection",
         "kind": "function",
-        "line": 1254,
+        "line": 1318,
         "signature": "async function waitForSocketConnection(socket: Socket): Promise<void>"
       },
       {
         "id": "joinErrorMessage",
         "kind": "function",
-        "line": 1273,
+        "line": 1337,
         "signature": "function joinErrorMessage(error: string | undefined): string"
       },
       {
         "id": "voiceErrorMessage",
         "kind": "function",
-        "line": 1280,
+        "line": 1344,
         "signature": "function voiceErrorMessage(error: unknown): string"
       }
     ]
@@ -622,7 +646,7 @@
       "id": "useVoiceStore",
       "name": "useVoiceStore",
       "summary": "通話状態、参加者、ミュート、デバイス選択と join / leave などの操作",
-      "document": "- 通話ごとに `callGeneration` を進め、古い通話の非同期処理の結果は捨てる。\n- 参加中は端末の署名鍵で、シグナル（offer / answer / ICE）と音声鍵のメッセージに署名し、受信側で署名と順序番号を検証する。\n- offer が衝突したときは、参加者 ID による決まりで片側だけがやり直す。\n- 参加の確認応答が遅れても入室済みの可能性があるため、タイムアウトや検証失敗でも退出を通知する。\n- メディアサーバー経由の通話ではフレーム暗号化に対応したブラウザが必要で、未対応なら参加しない。参加者が入ったら新しい鍵を送り、退出した人には以降の鍵を送らない。\n- `voice:sfu:reset` を受けたら、同じフレーム鍵のまま [[/packages/client/src/services/voice-sfu.ts#VoiceSfuSession]] の `restart` で接続し直す（品質は connecting）。サーバーが worker を作り直している間を見越して 1・2・4・8 秒おきに再試行し、それでも失敗したら通話を終えてエラーを表示する。\n- 自分の参加・退出、他の参加者の参加・退出、ミュートの切り替えで、通話用に選んだスピーカーから効果音（[[/packages/client/src/services/voice-sounds.ts#playVoiceCue]]）を鳴らす。"
+      "document": "- 通話ごとに `callGeneration` を進め、古い通話の非同期処理の結果は捨てる。\n- 参加中は端末の署名鍵で、シグナル（offer / answer / ICE）と音声鍵のメッセージに署名し、受信側で署名と順序番号を検証する。\n- 参加するたびに、その通話用の鍵の組（[[/packages/client/src/services/voice-call-key.ts#generateVoiceCallKeyPair]]）を作り、公開側に端末で署名して `voice:join` に付ける。秘密側は保存せず、通話が終われば捨てる。メディアサーバー経由の通話では、ほかの参加者はこの鍵へフレーム鍵を送る。ほかの参加者の通話用の鍵は、参加者一覧とは別に participantId ごとに保持し、最初に示された鍵を通話の間ずっと使う。\n- 参加を `INVALID_REQUEST` で断られたら（participantId や通話用の鍵を知らない以前のサーバー）、どちらも付けずに直接の通話として参加し直す。その場合、メディアサーバー経由の通話には参加しない。\n- offer が衝突したときは、参加者 ID による決まりで片側だけがやり直す。\n- 参加の確認応答が遅れても入室済みの可能性があるため、タイムアウトや検証失敗でも退出を通知する。\n- メディアサーバー経由の通話ではフレーム暗号化に対応したブラウザが必要で、未対応なら参加しない。参加者が入ったら新しい鍵を送り、退出した人には以降の鍵を送らない。\n- `voice:sfu:reset` を受けたら、同じフレーム鍵のまま [[/packages/client/src/services/voice-sfu.ts#VoiceSfuSession]] の `restart` で接続し直す（品質は connecting）。サーバーが worker を作り直している間を見越して 1・2・4・8 秒おきに再試行し、それでも失敗したら通話を終えてエラーを表示する。\n- 自分の参加・退出、他の参加者の参加・退出、ミュートの切り替えで、通話用に選んだスピーカーから効果音（[[/packages/client/src/services/voice-sounds.ts#playVoiceCue]]）を鳴らす。"
     },
     {
       "id": "getRemoteVoiceStream",

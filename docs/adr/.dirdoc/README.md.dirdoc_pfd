@@ -2,7 +2,8 @@
   "format": "dirdoc/pfd",
   "version": 1,
   "target": "README.md",
-  "summary": "ADR 0001〜0015 の一覧表（決定内容と状態）。ADR は意図した決定とその限界を記すもので、現行コード・テスト・リスク登録簿・配備の受け入れ証跡を上書きしない。",
+  "target_hash": "sha256:d01bca41769c831e2824b23e63979ff0675425b1e358caf14663c080e68b3cff",
+  "summary": "ADR 0001〜0016 の一覧表（決定内容と状態）。ADR は意図した決定とその限界を記すもので、現行コード・テスト・リスク登録簿・配備の受け入れ証跡を上書きしない。",
   "overview": {
     "types": [],
     "functions": [],

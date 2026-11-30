@@ -31,6 +31,10 @@ const encoder = new TextEncoder();
 const base64 = (bytes: Uint8Array) => Buffer.from(bytes).toString('base64');
 const fakeSignature = () => randomBytes(64).toString('base64');
 
+/**
+ * A version 1 device bundle (registered before 2026-11-30, with an RSA key):
+ * the larger of the two bundle versions, so these bounds hold for both.
+ */
 async function identityKey() {
   const encryption = await webcrypto.subtle.generateKey(
     { name: 'RSA-OAEP', modulusLength: 3072, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' },

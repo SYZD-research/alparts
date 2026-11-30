@@ -2,72 +2,119 @@
   "format": "dirdoc/pfd",
   "version": 1,
   "target": "account.ts",
-  "summary": "端末ディレクトリ（アカウントの端末の署名付き履歴）、履歴鍵バックアップ、操作の署名対象を決定的に文字列化する関数と、重要操作の分類",
+  "target_hash": "sha256:5742ad269ec22b2795fe2b71d6ddb77a1f38de8c730d11e16314aff240e4d668",
+  "summary": "端末ディレクトリ（アカウントの端末の署名付き履歴）、端末の識別バンドルの版、履歴鍵バックアップ、操作の署名対象を決定的に文字列化する関数と、重要操作の分類",
   "overview": {
     "types": [
       {
         "id": "DirectoryEvent",
         "name": "DirectoryEvent",
-        "summary": "端末ディレクトリのイベント（bootstrap / register / approve / revoke / expire / recovery / recovery-config / recovery-disable など）"
+        "summary": "端末ディレクトリのイベント（bootstrap / register / approve / revoke / expire / recovery / recovery-config / recovery-disable など）",
+        "line": 29,
+        "signature": "export interface DirectoryEvent { ... }"
       },
       {
         "id": "DirectoryHead",
         "name": "DirectoryHead",
-        "summary": "ユーザーのディレクトリ履歴の先頭（userId, sequence, hash）"
+        "summary": "ユーザーのディレクトリ履歴の先頭（userId, sequence, hash）",
+        "line": 18,
+        "signature": "export interface DirectoryHead { ... }"
       },
       {
         "id": "DirectoryEntry",
         "name": "DirectoryEntry",
-        "summary": "DirectoryHead に previousHash と event を加えた履歴の 1 件"
+        "summary": "DirectoryHead に previousHash と event を加えた履歴の 1 件",
+        "line": 56,
+        "signature": "export interface DirectoryEntry extends DirectoryHead { ... }"
       },
       {
         "id": "SignedHistoryKeyBackup",
         "name": "SignedHistoryKeyBackup",
-        "summary": "履歴鍵バックアップ 1 件の署名対象（userId, generation, channelId, version, keyCommitment, ciphertextHash）"
+        "summary": "履歴鍵バックアップ 1 件の署名対象（userId, generation, channelId, version, keyCommitment, ciphertextHash）",
+        "line": 93,
+        "signature": "export interface SignedHistoryKeyBackup { ... }"
       }
     ],
     "functions": [
       {
         "id": "expireDirectoryEvent",
         "name": "expireDirectoryEvent()",
-        "summary": "サーバーが書く expire イベントを端末から作る"
+        "summary": "サーバーが書く expire イベントを端末から作る",
+        "line": 47,
+        "signature": "export function expireDirectoryEvent(device: { id: string; identityKey: string }): DirectoryEvent"
       },
       {
         "id": "serializeDeviceDecision",
         "name": "serializeDeviceDecision()",
-        "summary": "端末の承認・失効・復旧設定の判断を署名する対象文字列にする"
+        "summary": "端末の承認・失効・復旧設定の判断を署名する対象文字列にする",
+        "line": 60,
+        "signature": "export function serializeDeviceDecision(head: DirectoryHead, event: Pick<DirectoryEvent, 'kind' | 'deviceId' | 'identityKey' | 'actorDeviceId'>): string"
       },
       {
         "id": "serializeDirectoryEntry",
         "name": "serializeDirectoryEntry()",
-        "summary": "ディレクトリ履歴の 1 件を、ハッシュ連鎖と署名検証に使う文字列にする"
+        "summary": "ディレクトリ履歴の 1 件を、ハッシュ連鎖と署名検証に使う文字列にする",
+        "line": 76,
+        "signature": "export function serializeDirectoryEntry(entry: Omit<DirectoryEntry, 'hash'>): string"
       },
       {
         "id": "serializeHistoryKeyBackup",
         "name": "serializeHistoryKeyBackup()",
-        "summary": "履歴鍵バックアップを作った端末本人の証明の対象文字列にする"
+        "summary": "履歴鍵バックアップを作った端末本人の証明の対象文字列にする",
+        "line": 109,
+        "signature": "export function serializeHistoryKeyBackup(envelope: SignedHistoryKeyBackup): string"
       },
       {
         "id": "canonicalActionBody",
         "name": "canonicalActionBody()",
-        "summary": "リクエスト本文を、キーを並べ替えた正規 JSON 文字列にする（undefined は 'null'）"
+        "summary": "リクエスト本文を、キーを並べ替えた正規 JSON 文字列にする（undefined は 'null'）",
+        "line": 121,
+        "signature": "export function canonicalActionBody(value: unknown): string"
       },
       {
         "id": "isSensitiveAction",
         "name": "isSensitiveAction()",
-        "summary": "メソッドとパスから、追加の本人確認が必要な重要操作かを判定する"
+        "summary": "メソッドとパスから、追加の本人確認が必要な重要操作かを判定する",
+        "line": 140,
+        "signature": "export function isSensitiveAction(method: string, path: string): boolean"
       },
       {
         "id": "isSensitiveRequest",
         "name": "isSensitiveRequest()",
-        "summary": "isSensitiveAction に加え、非公開チャンネルの公開化やカテゴリ移動（isPrivate / categoryId の変更）も重要操作とみなす"
+        "summary": "isSensitiveAction に加え、非公開チャンネルの公開化やカテゴリ移動（isPrivate / categoryId の変更）も重要操作とみなす",
+        "line": 170,
+        "signature": "export function isSensitiveRequest(method: string, path: string, body: unknown): boolean"
       }
     ],
     "variables": [
       {
         "id": "DIRECTORY_GENESIS",
         "name": "DIRECTORY_GENESIS",
-        "summary": "ディレクトリ履歴の先頭ハッシュ。64 個の '0'"
+        "summary": "ディレクトリ履歴の先頭ハッシュ。64 個の '0'",
+        "line": 17,
+        "signature": "export const DIRECTORY_GENESIS = '0'.repeat(64)"
+      },
+      {
+        "id": "DEVICE_IDENTITY_VERSION",
+        "name": "DEVICE_IDENTITY_VERSION",
+        "summary": "端末が登録する識別バンドルの版 2（`{ version: 2, signingKey }`、P-256 署名鍵だけ）。長期の暗号化鍵は持たない",
+        "line": 7,
+        "signature": "export const DEVICE_IDENTITY_VERSION = 2"
+      },
+      {
+        "id": "LEGACY_DEVICE_IDENTITY_VERSION",
+        "name": "LEGACY_DEVICE_IDENTITY_VERSION",
+        "summary": "版 2 より前に登録した端末のバンドルの版 1。MLS 以前のチャンネル鍵を読むための RSA-OAEP 鍵も持ち、登録済みのものは有効なまま",
+        "line": 15,
+        "signature": "export const LEGACY_DEVICE_IDENTITY_VERSION = 1"
+      }
+    ],
+    "undocumented": [
+      {
+        "id": "withoutTrailingSlashes",
+        "kind": "function",
+        "line": 134,
+        "signature": "function withoutTrailingSlashes(path: string): string"
       }
     ]
   },
@@ -139,6 +186,16 @@
       "id": "DIRECTORY_GENESIS",
       "name": "DIRECTORY_GENESIS",
       "summary": "ディレクトリ履歴の先頭ハッシュ。64 個の '0'"
+    },
+    {
+      "id": "DEVICE_IDENTITY_VERSION",
+      "name": "DEVICE_IDENTITY_VERSION",
+      "summary": "端末が登録する識別バンドルの版 2（`{ version: 2, signingKey }`、P-256 署名鍵だけ）。長期の暗号化鍵は持たない"
+    },
+    {
+      "id": "LEGACY_DEVICE_IDENTITY_VERSION",
+      "name": "LEGACY_DEVICE_IDENTITY_VERSION",
+      "summary": "版 2 より前に登録した端末のバンドルの版 1。MLS 以前のチャンネル鍵を読むための RSA-OAEP 鍵も持ち、登録済みのものは有効なまま"
     }
   ]
 }

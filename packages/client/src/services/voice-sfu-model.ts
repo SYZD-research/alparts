@@ -10,7 +10,8 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const PARTICIPANT_ID = /^[A-Za-z0-9_-]{1,128}$/;
 const MEDIA_ID = /^[0-9a-f-]{1,64}$/;
 const SIGNATURE = /^[A-Za-z0-9+/]{86}==$/;
-const WRAPPED_KEY = /^[A-Za-z0-9+/]{342,1368}={0,2}$/;
+/** base64 of 80 bytes: the HPKE encapsulated key, the encrypted frame key and its tag. */
+const WRAPPED_KEY = /^[A-Za-z0-9+/]{107}=$/;
 const MAX_MEDIA_PARAMETERS_BYTES = 64 * 1024;
 
 export interface SfuProducer {

@@ -157,6 +157,8 @@ Client-to-server admission includes `channel:join`, `channel:leave`, `message:se
 
 Socket handshake is source/global bounded before token DB work, then binds a live session and active device. Joins and server-driven grants are reauthorized under workspace locks. Presence/typing/voice state is ephemeral; durable messages remain in PostgreSQL. Voice signaling is exact-schema/device-signed/sequence-checked by recipients, while audio is peer-to-peer DTLS-SRTP and never passes through the application server.
 
+With `VOICE_SFU_ENABLED=true` calls go through the media server instead (`voice:sfu:*`), and `voice:join` must carry `participantId` (a UUID the client chose for this call) and `callKey: { publicKey, signature }`: the base64 of an X25519 public key made for the call, and the device's signature over `serializeVoiceCallKey` (channel, participant id, device, key). The server refuses a join whose signature does not verify against the device's registered identity (`INVALID_REQUEST`). The answer's `participants` and the `voice:participant-joined` notice then carry each participant's `callKey`; presence (`voice:participants-changed`, `voice:watch`) and `voice:participant-updated` never do. `voice:key` relays one frame key between two participants of the call: `wrappedKey` is the base64 of exactly 80 bytes (HPKE to the target's call key) and the envelope is signed by the sender device. Direct calls ignore `callKey` and answer as before ([ADR 0016](../adr/0016-per-call-keys-without-rsa.md)).
+
 ## Reliability contract
 
 - Pagination is cursor/limit bounded where history may grow; fixed product collections have transactional hard caps and invariant checks.

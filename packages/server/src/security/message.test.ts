@@ -31,7 +31,19 @@ import {
   verifyMessageEnvelopeSignature,
 } from './message.js';
 
+/** A device as it registers now: its signing key only. */
 function fixture() {
+  const signing = generateKeyPairSync('ec', { namedCurve: 'P-256' });
+  const signingJwk = signing.publicKey.export({ format: 'jwk' });
+  signingJwk.alg = 'ES256';
+  return {
+    identityKey: JSON.stringify({ version: 2, signingKey: signingJwk }),
+    signingPrivateKey: signing.privateKey,
+  };
+}
+
+/** A device registered before identity version 2: also an RSA key that earlier channel keys were delivered to. */
+function legacyFixture() {
   const encryption = generateKeyPairSync('rsa', { modulusLength: 2048, publicExponent: 0x10001 });
   const signing = generateKeyPairSync('ec', { namedCurve: 'P-256' });
   const encryptionJwk = encryption.publicKey.export({ format: 'jwk' });
@@ -413,7 +425,7 @@ describe('signed message envelopes', () => {
     assert.doesNotThrow(() => parseDevicePublicBundle(bundleWithModulus(256)));
     assert.throws(() => parseDevicePublicBundle(bundleWithModulus(128)));
 
-    const valid = fixture();
+    const valid = legacyFixture();
     const bundle = JSON.parse(valid.identityKey);
     assert.throws(() => parseDevicePublicBundle(JSON.stringify({
       ...bundle,
@@ -425,8 +437,85 @@ describe('signed message envelopes', () => {
     })));
   });
 
+  it('takes a version 2 bundle with its signing key alone, and nothing of another version in it', () => {
+    const current = JSON.parse(fixture().identityKey);
+    const legacy = JSON.parse(legacyFixture().identityKey);
+    assert.deepEqual(parseDevicePublicBundle(JSON.stringify(current)), current);
+    assert.equal(parseDevicePublicBundle(JSON.stringify(legacy)).version, 1);
+    const rsaSigning = generateKeyPairSync('rsa', { modulusLength: 2048 }).publicKey.export({ format: 'jwk' });
+    const p384 = generateKeyPairSync('ec', { namedCurve: 'P-384' }).publicKey.export({ format: 'jwk' });
+    for (const refused of [
+      // A version 2 bundle has no encryption key, and a version 1 bundle must have its own.
+      { ...current, encryptionKey: legacy.encryptionKey },
+      { version: 2, encryptionKey: legacy.encryptionKey, signingKey: legacy.signingKey },
+      { version: 1, signingKey: current.signingKey },
+      { version: 3, signingKey: current.signingKey },
+      { version: '2', signingKey: current.signingKey },
+      { signingKey: current.signingKey },
+      { version: 2 },
+      { ...current, extra: true },
+      { ...current, signingKey: { ...current.signingKey, d: 'AQAB' } },
+      { ...current, signingKey: { ...current.signingKey, alg: 'ES384' } },
+      { ...current, signingKey: { ...current.signingKey, x: current.signingKey.y } },
+      // No signing key but P-256: not RSA, not another curve.
+      { version: 2, signingKey: { ...rsaSigning, alg: 'RS256' } },
+      { version: 2, signingKey: { ...p384, alg: 'ES256' } },
+    ]) {
+      assert.throws(() => parseDevicePublicBundle(JSON.stringify(refused)), /INVALID_IDENTITY_KEY/, JSON.stringify(refused).slice(0, 80));
+    }
+  });
+
+  it('keeps the canonical form of each bundle version byte for byte', () => {
+    // A device's identity is this exact string: the directory hashes and signs it.
+    const n = 'gTbrcvW3fAlbObIfLEikXA_r_Zqg5-gTjx7dnTXkbAIv6A48ch846GuqA4GDJOX2UrLdDR7oj4spcdcSp_BCzzpiOCcOSCaV8tMInCnNpvI6I-HphOxP6DZ_027iTJ-9QP_Ne8lvkvI8UMPuc4-WtMAIlvBZCmjpUnExxFn4J9Qk1blEAbPqM9opDqxfrSA4GCOim8-JqkiYcmZkSmm3wGHcDcZX0LPJyN6vSUskItjWfkZWXwJQquCDHeEyjHv294DDAvnIbifx883b7-Tx2uIaduox_iaLym5J4cIs71upNvOjOHY3v4ajfhUZGgJvdyJidhgTCksx3UB0auSwnQ';
+    const x = 'yyYdvKyH_TSfKkRtSQxWX075A_Pa6COmlxKnRXgPCQw';
+    const y = 'YbuW-EkzBtE1EN81ifGLMdKj9LnB-4zPLKLCmctqON4';
+    const signingKey = `{"kty":"EC","crv":"P-256","x":"${x}","y":"${y}","alg":"ES256","ext":true,"key_ops":["verify"]}`;
+    const version1 = `{"version":1,"encryptionKey":{"kty":"RSA","n":"${n}","e":"AQAB","alg":"RSA-OAEP-256","ext":true,"key_ops":["encrypt"]},"signingKey":${signingKey}}`;
+    const version2 = `{"version":2,"signingKey":${signingKey}}`;
+    // Other spellings of the same keys: fields in another order, usage metadata left out.
+    const browserSigningKey = { alg: 'ES256', crv: 'P-256', ext: true, key_ops: ['verify'], kty: 'EC', x, y };
+    for (const spelling of [
+      version1,
+      JSON.stringify({ signingKey: browserSigningKey, encryptionKey: { alg: 'RSA-OAEP-256', e: 'AQAB', ext: true, key_ops: ['encrypt'], kty: 'RSA', n }, version: 1 }),
+      JSON.stringify({ version: 1, encryptionKey: { kty: 'RSA', n, e: 'AQAB', alg: 'RSA-OAEP-256' }, signingKey: { kty: 'EC', crv: 'P-256', x, y, alg: 'ES256' } }),
+    ]) {
+      assert.equal(canonicalDeviceIdentityKey(spelling), version1);
+    }
+    for (const spelling of [
+      version2,
+      JSON.stringify({ signingKey: browserSigningKey, version: 2 }),
+      JSON.stringify({ version: 2, signingKey: { kty: 'EC', crv: 'P-256', x, y, alg: 'ES256' } }),
+    ]) {
+      assert.equal(canonicalDeviceIdentityKey(spelling), version2);
+    }
+    // The same signing key in the two versions is two identities.
+    assert.notEqual(canonicalDeviceIdentityKey(version1), canonicalDeviceIdentityKey(version2));
+  });
+
+  it('verifies a device signature against a bundle of either version', () => {
+    for (const keys of [fixture(), legacyFixture()]) {
+      const payload = serializeChannelKeyEpochAbort({
+        channelId: '00000000-0000-4000-8000-000000000001',
+        keyVersion: 3,
+        keyCommitment: 'A'.repeat(43),
+        deviceId: '00000000-0000-4000-8000-000000000002',
+      });
+      const signature = sign('sha256', Buffer.from(payload), { key: keys.signingPrivateKey, dsaEncoding: 'ieee-p1363' }).toString('base64');
+      const envelope = {
+        channelId: '00000000-0000-4000-8000-000000000001',
+        keyVersion: 3,
+        keyCommitment: 'A'.repeat(43),
+        deviceId: '00000000-0000-4000-8000-000000000002',
+      };
+      assert.equal(verifyChannelKeyEpochAbortSignature(keys.identityKey, envelope, signature), true);
+      assert.equal(verifyChannelKeyEpochAbortSignature(keys.identityKey, { ...envelope, keyVersion: 4 }, signature), false);
+      assert.equal(verifyChannelKeyEpochAbortSignature(fixture().identityKey, envelope, signature), false);
+    }
+  });
+
   it('canonicalizes browser key usage metadata and remains WebCrypto-importable', async () => {
-    const valid = JSON.parse(fixture().identityKey);
+    const valid = JSON.parse(legacyFixture().identityKey);
     delete valid.encryptionKey.ext;
     delete valid.encryptionKey.key_ops;
     delete valid.signingKey.ext;

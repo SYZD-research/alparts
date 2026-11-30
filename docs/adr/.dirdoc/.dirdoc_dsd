@@ -1,7 +1,7 @@
 {
   "format": "dirdoc/dsd",
   "version": 1,
-  "summary": "アーキテクチャ決定記録（ADR）0001〜0015 と一覧表",
+  "summary": "アーキテクチャ決定記録（ADR）0001〜0016 と一覧表",
   "tree": {
     "name": ".",
     "type": "dir",
@@ -80,6 +80,11 @@
         "name": "0015-sequenced-message-events.md",
         "type": "file",
         "note": "端末ごとのイベント番号と既知の先頭（protocol v6）"
+      },
+      {
+        "name": "0016-per-call-keys-without-rsa.md",
+        "type": "file",
+        "note": "新しい書き込みは RSA に依存しない：通話ごとの鍵、署名鍵だけの端末識別"
       },
       {
         "name": "README.md",

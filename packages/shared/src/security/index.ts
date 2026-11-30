@@ -32,7 +32,20 @@ export const ATTACHMENT_GCM_TAG_BYTES = 16;
 export const ATTACHMENT_NONCE_PREFIX_BYTES = 8;
 export const VOICE_SIGNAL_PROTOCOL_VERSION = 1;
 export const MAX_VOICE_PARTICIPANTS = 8;
-export const VOICE_KEY_PROTOCOL_VERSION = 1;
+/**
+ * Frame keys of calls through the media server. Version 2 encrypts each key
+ * to the recipient's key for that call (see SignedVoiceCallKey); version 1
+ * encrypted it to an RSA key in the recipient's device bundle. The version is
+ * part of every signed statement, so a version 1 message never verifies here.
+ */
+export const VOICE_KEY_PROTOCOL_VERSION = 2;
+/** A call key is the base64 of an X25519 public key (32 bytes). */
+export const VOICE_CALL_PUBLIC_KEY_LENGTH = 44;
+/**
+ * A wrapped frame key is the base64 of 80 bytes: the HPKE encapsulated key
+ * (32), then the 32-byte frame key encrypted with its 16-byte tag.
+ */
+export const VOICE_WRAPPED_KEY_LENGTH = 108;
 export const ATTACHMENT_CHUNK_AAD_FORMAT =
   'alparts-attachment-chunk-v1\\0{uploadId}\\0{messageId}\\0{index}\\0{chunkCount}\\0{plaintextSize}';
 
@@ -542,11 +555,48 @@ export function serializeVoiceSignalEnvelope(envelope: SignedVoiceSignalEnvelope
 }
 
 /**
+ * The key a participant shows for one call, so that the others can send it
+ * their frame keys: an X25519 public key the device made when it joined,
+ * signed by the device. The private half is kept in memory for the call only,
+ * so frame keys sent to it cannot be opened once the call is over. The
+ * statement names the channel and the participant id the device chose for
+ * this call; a key shown for another participant, device or channel is
+ * refused.
+ */
+export interface SignedVoiceCallKey {
+  type: 'voice-call-key';
+  channelId: string;
+  participantId: string;
+  deviceId: string;
+  /** base64 of the 32-byte X25519 public key. */
+  publicKey: string;
+}
+
+/** Stable representation used by the browser device P-256 signature. */
+export function serializeVoiceCallKey(envelope: SignedVoiceCallKey): string {
+  return JSON.stringify([
+    VOICE_KEY_PROTOCOL_VERSION,
+    envelope.type,
+    envelope.channelId,
+    envelope.participantId,
+    envelope.deviceId,
+    envelope.publicKey,
+  ]);
+}
+
+/** A participant's call key with its device signature (see SignedVoiceCallKey). */
+export interface VoiceCallKey {
+  publicKey: string;
+  signature: string;
+}
+
+/**
  * One sender's frame key for an SFU call, sent to one other participant. The
- * key is encrypted to the recipient device (RSA-OAEP-256 with the encryption
- * key of its directory bundle) and the envelope is signed by the sender
- * device, so the server relays it without reading or changing it. Frames
- * under the key carry `keyId` as their SFrame key id.
+ * key is encrypted to the recipient's key for this call (HPKE, RFC 9180:
+ * DHKEM(X25519, HKDF-SHA256), HKDF-SHA256, AES-128-GCM, the suite the channel
+ * groups use) and the envelope is signed by the sender device, so the server
+ * relays it without reading or changing it. Frames under the key carry
+ * `keyId` as their SFrame key id.
  */
 export interface SignedVoiceKeyEnvelope {
   type: 'voice-key';
@@ -578,6 +628,30 @@ export function serializeVoiceKeyEnvelope(envelope: SignedVoiceKeyEnvelope): str
   ]);
 }
 
+/** Whose frame key a wrapped key is, and for whom. */
+export type VoiceKeyWrapContext = Pick<
+  SignedVoiceKeyEnvelope,
+  'channelId' | 'senderParticipantId' | 'senderDeviceId' | 'targetParticipantId' | 'targetDeviceId' | 'keyId'
+>;
+
+/**
+ * The HPKE `info` of a wrapped frame key. A wrapped key opens only as this
+ * key of this sender for this recipient, so one copied into another
+ * participant's message, or under another key id, does not open.
+ */
+export function serializeVoiceKeyWrapInfo(context: VoiceKeyWrapContext): string {
+  return JSON.stringify([
+    'alparts-voice-key-wrap',
+    VOICE_KEY_PROTOCOL_VERSION,
+    context.channelId,
+    context.senderParticipantId,
+    context.senderDeviceId,
+    context.targetParticipantId,
+    context.targetDeviceId,
+    context.keyId,
+  ]);
+}
+
 export interface VoiceParticipant {
   participantId: string;
   userId: string;
@@ -585,6 +659,12 @@ export interface VoiceParticipant {
   muted: boolean;
   speaking: boolean;
   joinedAt: string;
+  /**
+   * Only in a call through the media server, and only in what the call's
+   * own participants are sent (the answer to joining and the notice that
+   * someone joined): the key this participant shows for the call.
+   */
+  callKey?: VoiceCallKey;
 }
 
 export interface VoiceChannelPresence {

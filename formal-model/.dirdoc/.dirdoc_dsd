@@ -43,6 +43,11 @@
         "note": "2026-10-22 の修正後の再検証（2026-10-26）"
       },
       {
+        "name": "REVERIFICATION-2026-11-30.ja.md",
+        "type": "file",
+        "note": "通話の鍵プロトコル 2 に伴う再検証（2026-11-30）"
+      },
+      {
         "name": "authz.py",
         "type": "file",
         "dsd": "model",

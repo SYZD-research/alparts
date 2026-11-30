@@ -2,10 +2,97 @@
   "format": "dirdoc/pfd",
   "version": 1,
   "target": "channel-history-keys.test.ts",
-  "summary": "チャンネル履歴鍵の扱い：導出・受領・復元した鍵の計数、継続グループのバージョン鍵の取得元、復元鍵が検証済み鍵を上書きしないこと、バックアップ対象を検証する",
+  "target_hash": "sha256:c05932ee7eb56e09db6261f3e9db0fcd0d50ecd5c8196b5f4aa75fad675b4c32",
+  "summary": "チャンネル履歴鍵の扱い：導出・受領・復元した鍵の計数、継続グループのバージョン鍵の取得元、復元鍵が検証済み鍵を上書きしないこと、バックアップ対象を検証する。端末は識別の版 2 より前に登録したもの（RSA 鍵を持つ）で、以前の配送を引き続き読めることも確かめる",
   "overview": {
     "types": [],
     "functions": [],
-    "variables": []
+    "variables": [],
+    "undocumented": [
+      {
+        "id": "mocks",
+        "kind": "variable",
+        "line": 12,
+        "signature": "const mocks = vi.hoisted(...)"
+      },
+      {
+        "id": "userId",
+        "kind": "variable",
+        "line": 89,
+        "signature": "const userId = '11111111-1111-4111-8111-111111111111'"
+      },
+      {
+        "id": "deviceId",
+        "kind": "variable",
+        "line": 90,
+        "signature": "const deviceId = '22222222-2222-4222-8222-222222222222'"
+      },
+      {
+        "id": "channelId",
+        "kind": "variable",
+        "line": 91,
+        "signature": "const channelId = '33333333-3333-4333-8333-333333333333'"
+      },
+      {
+        "id": "memoryIndexedDb",
+        "kind": "function",
+        "line": 94,
+        "signature": "function memoryIndexedDb(data = new Map<IDBValidKey, unknown>())"
+      },
+      {
+        "id": "put",
+        "kind": "function",
+        "line": 138,
+        "signature": "function put(name: string, value: unknown)"
+      },
+      {
+        "id": "stored",
+        "kind": "function",
+        "line": 142,
+        "signature": "function stored(name: string): unknown"
+      },
+      {
+        "id": "key",
+        "kind": "function",
+        "line": 147,
+        "signature": "const key = (fill: number) => ..."
+      },
+      {
+        "id": "commitmentOf",
+        "kind": "function",
+        "line": 149,
+        "signature": "async function commitmentOf(raw: Uint8Array): Promise<string>"
+      },
+      {
+        "id": "sameKey",
+        "kind": "function",
+        "line": 154,
+        "signature": "async function sameKey(candidate: CryptoKey | null | undefined, raw: Uint8Array): Promise<boolean>"
+      },
+      {
+        "id": "memberDevice",
+        "kind": "function",
+        "line": 168,
+        "signature": "async function memberDevice()"
+      },
+      {
+        "id": "legacyWrap",
+        "kind": "function",
+        "line": 198,
+        "signature": "async function legacyWrap(raw: Uint8Array, identityKey: string): Promise<string>"
+      },
+      {
+        "id": "legacyDeviceRecords",
+        "kind": "function",
+        "line": 211,
+        "signature": "async function legacyDeviceRecords(): Promise<{ identityKey: string; records: Map<IDBValidKey, unknown> }>"
+      },
+      {
+        "id": "serverState",
+        "kind": "function",
+        "line": 238,
+        "signature": "function serverState(change: Partial<ChannelKeyRecipientState> = {}): ChannelKeyRecipientState"
+      }
+    ]
   }
 }

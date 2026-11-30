@@ -3,25 +3,33 @@ import type { Socket } from 'socket.io-client';
 import type {
   SignedVoiceKeyEnvelope,
   SignedVoiceSignalEnvelope,
+  VoiceCallKey,
   VoiceParticipant,
 } from '@alparts/shared';
 import { MAX_VOICE_PARTICIPANTS } from '@alparts/shared';
 import { api } from '../services/api';
 import {
   getActiveDevice,
+  signVoiceCallKey,
   signVoiceKeyEnvelope,
   signVoiceSignalEnvelope,
-  unwrapVoiceKey,
+  verifyVoiceCallKeySignature,
   verifyVoiceKeySignature,
   verifyVoiceSignalSignature,
-  wrapVoiceKey,
 } from '../services/crypto.service';
+import {
+  generateVoiceCallKeyPair,
+  unwrapVoiceKey,
+  wrapVoiceKey,
+  type VoiceCallKeyPair,
+} from '../services/voice-call-key';
 import { connectSocket } from '../services/socket';
 import {
   VoiceSignalSequenceTracker,
   buildVoiceDescriptionEnvelope,
   buildVoiceIceEnvelope,
   parseIncomingVoiceSignal,
+  parseVoiceCallParticipant,
   parseVoiceJoinResult,
   parseVoiceParticipant,
 } from '../services/voice-signal-model';
@@ -125,6 +133,12 @@ const remoteStreams = new Map<string, MediaStream>();
 let sfu: VoiceSfuSession | null = null;
 let frameKeys: VoiceFrameKeys | null = null;
 let callMedia: 'p2p' | 'sfu' = 'p2p';
+/**
+ * The key each other participant shows for this call, by participant id:
+ * the first one shown for an id, for the whole call. Kept apart from the
+ * participant list, which later state updates replace.
+ */
+const callKeys = new Map<string, VoiceCallKey>();
 /** Key messages that arrived before the call's keys were set up (others send theirs as soon as we join). */
 const MAX_PENDING_KEY_MESSAGES = 64;
 const pendingKeyMessages: Array<{ envelope: SignedVoiceKeyEnvelope; signature: string }> = [];
@@ -188,9 +202,19 @@ export const useVoiceStore = create<VoiceState>((set, get) => ({
       // A fresh participant id of our own for this call: the frame keys others
       // send are bound to it, so keys sent to an earlier call are refused.
       const requestedParticipantId = crypto.randomUUID();
-      let joined = parseVoiceJoinResult(await emitAcknowledged(socket, 'voice:join', { channelId, participantId: requestedParticipantId }));
+      // A key of our own for this call, signed by this device for that id. In a
+      // call through the media server the others send their frame keys to it;
+      // it is never stored, so those keys cannot be opened after the call.
+      const ownCallKey = await createOwnCallKey(channelId, requestedParticipantId, device.deviceId).catch(() => null);
+      if (generation !== callGeneration) return;
+      let joined = parseVoiceJoinResult(await emitAcknowledged(socket, 'voice:join', {
+        channelId,
+        participantId: requestedParticipantId,
+        ...(ownCallKey ? { callKey: ownCallKey.shown } : {}),
+      }));
       let chosenId = true;
-      // A server from before chosen ids refuses the field; it has direct calls only.
+      // A server from before chosen ids or call keys refuses the fields; it is
+      // then asked for a direct call, and one through the media server is not joined.
       if (joined && !joined.ok && joined.error === 'INVALID_REQUEST' && generation === callGeneration) {
         joined = parseVoiceJoinResult(await emitAcknowledged(socket, 'voice:join', { channelId }));
         chosenId = false;
@@ -208,7 +232,7 @@ export const useVoiceStore = create<VoiceState>((set, get) => ({
         // A call through the media server needs our own id (see above).
         || (joined.media === 'sfu' && !chosenId)
       ) throw new Error(t('通話参加者の端末情報を検証できませんでした'));
-      if (joined.media === 'sfu' && !supportsFrameEncryption()) throw new VoiceUnsupportedError();
+      if (joined.media === 'sfu' && (!supportsFrameEncryption() || !ownCallKey)) throw new VoiceUnsupportedError();
 
       const participantIds = new Set([joined.self.participantId]);
       for (const participant of joined.participants) {
@@ -217,6 +241,11 @@ export const useVoiceStore = create<VoiceState>((set, get) => ({
         }
         participantIds.add(participant.participantId);
       }
+      callKeys.clear();
+      for (const participant of joined.participants) {
+        if (participant.callKey) callKeys.set(participant.participantId, participant.callKey);
+      }
+      const others = joined.participants.map(withoutCallKey);
 
       runtimeIceServers = joined.iceServers.map((server) => ({
         urls: [...server.urls],
@@ -229,14 +258,14 @@ export const useVoiceStore = create<VoiceState>((set, get) => ({
         status: 'connected',
         channelId,
         self: joined.self,
-        participants: [joined.self, ...joined.participants],
+        participants: [joined.self, ...others],
         participantsByChannel: {
           ...get().participantsByChannel,
-          [channelId]: [joined.self, ...joined.participants],
+          [channelId]: [joined.self, ...others],
         },
         muted: false,
         speaking: false,
-        quality: joined.participants.length > 0 ? 'connecting' : 'good',
+        quality: others.length > 0 ? 'connecting' : 'good',
         error: null,
       });
       cue('self-join');
@@ -246,13 +275,13 @@ export const useVoiceStore = create<VoiceState>((set, get) => ({
       startConnectionStats(generation);
 
       if (joined.media === 'sfu') {
-        await startSfuCall(channelId, joined.self, generation);
+        await startSfuCall(channelId, joined.self, generation, ownCallKey!.pair);
         return;
       }
 
       // Serialize local offers with incoming signaling. Colliding offers use
       // the participant-id tie-break below, so exactly one side rolls back.
-      await Promise.allSettled(joined.participants.map((participant) =>
+      await Promise.allSettled(others.map((participant) =>
         enqueuePeerOperation(participant.participantId, async () => {
           if (generation !== callGeneration) return;
           const peer = createPeer(participant.participantId, generation);
@@ -428,7 +457,31 @@ function currentPeers() {
     participantId: participant.participantId,
     userId: participant.userId,
     deviceId: participant.deviceId,
+    callKey: callKeys.get(participant.participantId) ?? null,
   }));
+}
+
+/** The participant as the participant list keeps it; its call key is kept in `callKeys`. */
+function withoutCallKey(participant: VoiceParticipant): VoiceParticipant {
+  const { callKey: _callKey, ...rest } = participant;
+  return rest;
+}
+
+/** A key pair for one call and this device's signed statement of its public half. */
+async function createOwnCallKey(
+  channelId: string,
+  participantId: string,
+  deviceId: string,
+): Promise<{ pair: VoiceCallKeyPair; shown: VoiceCallKey }> {
+  const pair = await generateVoiceCallKeyPair();
+  const signature = await signVoiceCallKey({
+    type: 'voice-call-key',
+    channelId,
+    participantId,
+    deviceId,
+    publicKey: pair.publicKey,
+  });
+  return { pair, shown: { publicKey: pair.publicKey, signature } };
 }
 
 async function requestSfu(event: string, payload: unknown, generation: number): Promise<unknown> {
@@ -479,7 +532,12 @@ async function restartSfuCall(generation: number): Promise<void> {
  * call before any audio is sent, then media flows through the SFU, every
  * frame encrypted end to end.
  */
-async function startSfuCall(channelId: string, self: VoiceParticipant, generation: number): Promise<void> {
+async function startSfuCall(
+  channelId: string,
+  self: VoiceParticipant,
+  generation: number,
+  ownCallKey: VoiceCallKeyPair,
+): Promise<void> {
   const track = localStream?.getAudioTracks()[0];
   if (!track) throw new Error(t('ローカル音声が初期化されていません'));
   callMedia = 'sfu';
@@ -518,8 +576,9 @@ async function startSfuCall(channelId: string, self: VoiceParticipant, generatio
         }
         return identities;
       },
+      verifyCallKey: verifyVoiceCallKeySignature,
       wrapKey: wrapVoiceKey,
-      unwrapKey: unwrapVoiceKey,
+      unwrapKey: (wrappedKey, context) => unwrapVoiceKey(wrappedKey, ownCallKey.privateKey, context),
       sign: signVoiceKeyEnvelope,
       verify: verifyVoiceKeySignature,
       send: async (envelope, signature) => {
@@ -623,13 +682,16 @@ function attachVoiceListeners(socket: Socket, generation: number, channelId: str
   };
   const joined = (value: unknown) => {
     if (generation !== callGeneration) return;
-    const participant = parseVoiceParticipant(value);
-    if (!participant) return;
+    const shown = parseVoiceCallParticipant(value);
+    if (!shown) return;
+    const participant = withoutCallKey(shown);
     const state = useVoiceStore.getState();
     if (state.channelId !== channelId || state.status !== 'connected') return;
     const existing = state.participants.find((entry) => entry.participantId === participant.participantId);
     if (existing && (existing.userId !== participant.userId || existing.deviceId !== participant.deviceId)) return;
     if (!existing && state.participants.length >= MAX_VOICE_PARTICIPANTS) return;
+    // The call key shown when a participant is first seen stays its key for the call.
+    if (!existing && shown.callKey) callKeys.set(participant.participantId, shown.callKey);
     directoryPromise = null;
     const participants = existing
       ? state.participants.map((entry) => entry.participantId === participant.participantId ? participant : entry)
@@ -661,6 +723,7 @@ function attachVoiceListeners(socket: Socket, generation: number, channelId: str
     if (useVoiceStore.getState().participants.some((entry) => entry.participantId === value.participantId)) cue('peer-leave');
     removePeer(value.participantId);
     sfu?.removeParticipant(value.participantId);
+    callKeys.delete(value.participantId);
     useVoiceStore.setState((state) => {
       const participants = state.participants.filter((entry) => entry.participantId !== value.participantId);
       return {
@@ -1178,6 +1241,7 @@ function teardownVoiceRuntime(notifyServer: boolean): void {
   frameKeys?.close();
   frameKeys = null;
   callMedia = 'p2p';
+  callKeys.clear();
   pendingKeyMessages.length = 0;
   ignoredOffers.clear();
   runtimeIceServers = [];

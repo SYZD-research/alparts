@@ -1,0 +1,136 @@
+{
+  "format": "dirdoc/pfd",
+  "version": 1,
+  "target": "voice-call-key.ts",
+  "target_hash": "sha256:30549d5eb3c0ad6c2ffaa9c85f7548612f9e8cd415837ac8dfb5f16c6f4dbafc",
+  "summary": "メディアサーバー経由の通話で、参加者が通話ごとに作る鍵（X25519）と、フレーム鍵をその鍵へ HPKE で包む・開く処理",
+  "overview": {
+    "types": [
+      {
+        "id": "VoiceCallKeyPair",
+        "name": "VoiceCallKeyPair",
+        "summary": "通話用の鍵の組。publicKey はほかの参加者へ示す base64、privateKey は取り出せない CryptoKey（通話が終われば捨てる）",
+        "line": 32,
+        "signature": "export interface VoiceCallKeyPair { ... }"
+      }
+    ],
+    "functions": [
+      {
+        "id": "voiceKeyHpke",
+        "name": "voiceKeyHpke()",
+        "summary": "フレーム鍵を包む HPKE を返す（RFC 9180 の検査ベクトルと照合するテストのために公開）",
+        "line": 42,
+        "signature": "export function voiceKeyHpke(): Promise<Hpke>"
+      },
+      {
+        "id": "generateVoiceCallKeyPair",
+        "name": "generateVoiceCallKeyPair()",
+        "summary": "通話用の X25519 の鍵の組を作る。秘密側はエクスポートできず、保存もしない",
+        "line": 54,
+        "signature": "export async function generateVoiceCallKeyPair(): Promise<VoiceCallKeyPair>"
+      },
+      {
+        "id": "wrapVoiceKey",
+        "name": "wrapVoiceKey()",
+        "summary": "32 バイトのフレーム鍵を、参加者の通話用の鍵へ HPKE（base モード、1 メッセージ）で包み、80 バイトの base64 を返す",
+        "line": 62,
+        "signature": "export async function wrapVoiceKey(key: Uint8Array, recipientPublicKey: string, context: VoiceKeyWrapContext): Promise<string>"
+      },
+      {
+        "id": "unwrapVoiceKey",
+        "name": "unwrapVoiceKey()",
+        "summary": "この参加者の通話用の鍵へ送られたフレーム鍵を開く。作られたときと違う文脈、別の鍵、1 バイトでも変わったものは失敗する",
+        "line": 81,
+        "signature": "export async function unwrapVoiceKey(wrappedKey: string, privateKey: CryptoKey, context: VoiceKeyWrapContext): Promise<Uint8Array>"
+      }
+    ],
+    "variables": [],
+    "undocumented": [
+      {
+        "id": "HPKE_SUITE",
+        "kind": "variable",
+        "line": 25,
+        "signature": "const HPKE_SUITE = 'MLS_128_DHKEMX25519_AES128GCM_SHA256_Ed25519'"
+      },
+      {
+        "id": "PUBLIC_KEY_BYTES",
+        "kind": "variable",
+        "line": 26,
+        "signature": "const PUBLIC_KEY_BYTES = 32"
+      },
+      {
+        "id": "FRAME_KEY_BYTES",
+        "kind": "variable",
+        "line": 27,
+        "signature": "const FRAME_KEY_BYTES = 32"
+      },
+      {
+        "id": "ENCAPSULATED_KEY_BYTES",
+        "kind": "variable",
+        "line": 29,
+        "signature": "const ENCAPSULATED_KEY_BYTES = 32"
+      },
+      {
+        "id": "WRAPPED_KEY_BYTES",
+        "kind": "variable",
+        "line": 30,
+        "signature": "const WRAPPED_KEY_BYTES = ENCAPSULATED_KEY_BYTES + FRAME_KEY_BYTES + 16"
+      },
+      {
+        "id": "hpkePromise",
+        "kind": "variable",
+        "line": 39,
+        "signature": "let hpkePromise: Promise<Hpke> | null = null"
+      },
+      {
+        "id": "wrapInfo",
+        "kind": "function",
+        "line": 101,
+        "signature": "function wrapInfo(context: VoiceKeyWrapContext): Uint8Array"
+      },
+      {
+        "id": "encodeBase64",
+        "kind": "function",
+        "line": 105,
+        "signature": "function encodeBase64(bytes: Uint8Array): string"
+      },
+      {
+        "id": "decodeBase64",
+        "kind": "function",
+        "line": 112,
+        "signature": "function decodeBase64(value: string, length: number, bytes: number): Uint8Array<ArrayBuffer>"
+      }
+    ]
+  },
+  "types": [
+    {
+      "id": "VoiceCallKeyPair",
+      "name": "VoiceCallKeyPair",
+      "summary": "通話用の鍵の組。publicKey はほかの参加者へ示す base64、privateKey は取り出せない CryptoKey（通話が終われば捨てる）"
+    }
+  ],
+  "functions": [
+    {
+      "id": "voiceKeyHpke",
+      "name": "voiceKeyHpke()",
+      "summary": "フレーム鍵を包む HPKE を返す（RFC 9180 の検査ベクトルと照合するテストのために公開）",
+      "document": "RFC 9180 の DHKEM(X25519, HKDF-SHA256)・HKDF-SHA256・AES-128-GCM。チャンネルのグループが使う MLS スイートの HPKE と同じもので、同じ `ts-mls` から得て、X25519 はブラウザーのものを使う。チャンネルのスイートを変えても通話が一緒に変わらないよう、ここで別に名指している。読み込みに失敗したら、次の呼び出しでやり直す。"
+    },
+    {
+      "id": "generateVoiceCallKeyPair",
+      "name": "generateVoiceCallKeyPair()",
+      "summary": "通話用の X25519 の鍵の組を作る。秘密側はエクスポートできず、保存もしない"
+    },
+    {
+      "id": "wrapVoiceKey",
+      "name": "wrapVoiceKey()",
+      "summary": "32 バイトのフレーム鍵を、参加者の通話用の鍵へ HPKE（base モード、1 メッセージ）で包み、80 バイトの base64 を返す",
+      "document": "HPKE の info に、チャンネル、送信・受信の participantId と deviceId、keyId を入れる（[[/packages/shared/src/security/index.ts#serializeVoiceKeyWrapInfo]]）。包んだ鍵は、その送信者のその keyId の鍵として、その受信者にだけ開く。宛先の鍵が 32 バイトの正しい base64 でない、または共有秘密がすべて 0 になる点なら失敗する。"
+    },
+    {
+      "id": "unwrapVoiceKey",
+      "name": "unwrapVoiceKey()",
+      "summary": "この参加者の通話用の鍵へ送られたフレーム鍵を開く。作られたときと違う文脈、別の鍵、1 バイトでも変わったものは失敗する"
+    }
+  ]
+}

@@ -6,16 +6,20 @@ import { canonicalUuid } from '../security/canonical-id.js';
 import {
   MAX_VOICE_PARTICIPANTS,
   Permissions,
+  VOICE_CALL_PUBLIC_KEY_LENGTH,
+  VOICE_WRAPPED_KEY_LENGTH,
+  serializeVoiceCallKey,
   type SignedVoiceKeyEnvelope,
   type SignedVoiceSignalEnvelope,
+  type VoiceCallKey,
   type VoiceChannelPresence,
   type VoiceIceServer,
   type VoiceParticipant,
 } from '@alparts/shared';
-import { eq } from 'drizzle-orm';
+import { and, eq, isNull } from 'drizzle-orm';
 import { config } from '../config/index.js';
 import { db } from '../db/index.js';
-import { channels } from '../db/schema.js';
+import { channels, devices } from '../db/schema.js';
 import {
   getChannelAuthorizationFromStore,
   isVisibleChannelAuthorization,
@@ -23,6 +27,7 @@ import {
 } from '../services/authorization.service.js';
 import { logError } from '../security/logger.js';
 import { MAX_CHANNELS_PER_WORKSPACE } from '../security/limits.js';
+import { verifyDevicePayloadSignature } from '../security/message.js';
 import { authorizeSocketChannel, consumeSocketRate, type AuthenticatedSocket } from './security.js';
 import { VOICE_PRESENCE_ROOM_PREFIX, voicePresenceRoom } from './voice-rooms.js';
 
@@ -73,9 +78,21 @@ const voiceSignalSchema = z.discriminatedUnion('kind', [
     usernameFragment: nullableText,
   }).strict(),
 ]);
+// The key a participant shows for one call: an X25519 public key (32 bytes,
+// base64) and its device's signature over it, the channel and the participant
+// id. The other participants encrypt their frame keys to it.
+const callKeySchema = z.object({
+  publicKey: z.string().length(VOICE_CALL_PUBLIC_KEY_LENGTH).regex(/^[A-Za-z0-9+/]{43}=$/),
+  signature,
+}).strict();
 // A client may pick its own participant id (a fresh random UUID per call), so
 // that key messages sent to it in an earlier call cannot be presented again.
-const joinSchema = z.object({ channelId: uuid, participantId: uuid.optional() }).strict();
+// Its call key is signed for that id, so it comes only with one.
+const joinSchema = z.object({
+  channelId: uuid,
+  participantId: uuid.optional(),
+  callKey: callKeySchema.optional(),
+}).strict().refine((value) => value.callKey === undefined || value.participantId !== undefined);
 const sfuJoinSchema = z.object({ channelId: uuid }).strict();
 const leaveSchema = z.object({ channelId: uuid }).strict();
 const voiceKeySchema = z.object({
@@ -87,8 +104,8 @@ const voiceKeySchema = z.object({
   targetParticipantId: participantId,
   targetDeviceId: uuid,
   keyId: z.number().int().min(0).max(0xffff_ffff),
-  // RSA-OAEP of 32 bytes under a 2048- to 8192-bit key, base64.
-  wrappedKey: z.string().min(344).max(1368).regex(/^[A-Za-z0-9+/]+={0,2}$/),
+  // HPKE of the 32-byte key: encapsulated key, ciphertext and tag (80 bytes), base64.
+  wrappedKey: z.string().length(VOICE_WRAPPED_KEY_LENGTH).regex(/^[A-Za-z0-9+/]{107}=$/),
   signature,
 }).strict();
 /** Media parameters are checked by mediasoup itself; here only their size is bounded. */
@@ -139,12 +156,14 @@ export class VoiceParticipantRegistry {
     channelId: string,
     now = new Date(),
     publicParticipantId: string = randomUUID(),
+    callKey?: VoiceCallKey,
   ): { participant: VoiceParticipant; existing: VoiceParticipant[]; previous: StoredVoiceParticipant | null; joined: boolean } {
     const current = this.bySocket.get(socketId);
     if (current?.channelId === channelId) {
+      // Still the same participant: it keeps its id and the call key it joined with.
       return {
-        participant: publicParticipant(current),
-        existing: this.list(channelId).filter((entry) => entry.participantId !== current.participantId),
+        participant: callParticipant(current),
+        existing: this.callParticipants(channelId).filter((entry) => entry.participantId !== current.participantId),
         previous: null,
         joined: false,
       };
@@ -156,7 +175,7 @@ export class VoiceParticipantRegistry {
       if (previous) this.restore(previous);
       throw new Error('VOICE_CHANNEL_FULL');
     }
-    const existing = [...channel.values()].map(publicParticipant);
+    const existing = [...channel.values()].map(callParticipant);
     const participant: StoredVoiceParticipant = {
       participantId: publicParticipantId,
       socketId,
@@ -166,12 +185,13 @@ export class VoiceParticipantRegistry {
       muted: false,
       speaking: false,
       joinedAt: now.toISOString(),
+      ...(callKey ? { callKey: { publicKey: callKey.publicKey, signature: callKey.signature } } : {}),
     };
     channel.set(publicParticipantId, participant);
     this.byChannel.set(channelId, channel);
     this.bySocket.set(socketId, participant);
     this.byParticipant.set(publicParticipantId, participant);
-    return { participant: publicParticipant(participant), existing, previous, joined: true };
+    return { participant: callParticipant(participant), existing, previous, joined: true };
   }
 
   leave(socketId: string): StoredVoiceParticipant | null {
@@ -205,11 +225,20 @@ export class VoiceParticipantRegistry {
     return this.byParticipant.get(participantIdValue) ?? null;
   }
 
+  /** Who is in the call, as anyone who may see the channel is told. */
   list(channelId: string): VoiceParticipant[] {
+    return this.ordered(channelId).map(publicParticipant);
+  }
+
+  /** Who is in the call, with the call keys its own participants need. */
+  private callParticipants(channelId: string): VoiceParticipant[] {
+    return this.ordered(channelId).map(callParticipant);
+  }
+
+  private ordered(channelId: string): StoredVoiceParticipant[] {
     return [...(this.byChannel.get(channelId)?.values() ?? [])]
       .sort((left, right) => left.joinedAt.localeCompare(right.joinedAt)
-        || left.participantId.localeCompare(right.participantId))
-      .map(publicParticipant);
+        || left.participantId.localeCompare(right.participantId));
   }
 
   canRoute(senderId: string, targetId: string, channelId: string): boolean {
@@ -262,6 +291,8 @@ export class VoiceSignalingHub {
     private readonly io: SocketServer,
     registry = new VoiceParticipantRegistry(),
     private readonly iceServers: VoiceIceServer[] = [...config.voice.iceServers],
+    /** The registered identity of a user's device that is not revoked, or null. */
+    private readonly deviceIdentity: (userId: string, deviceId: string) => Promise<string | null> = loadDeviceIdentity,
   ) {
     this.registry = registry;
     this.io.of('/').adapter.on('leave-room', (room, socketId) => {
@@ -347,13 +378,22 @@ export class VoiceSignalingHub {
         acknowledge?.({ ok: false, error: 'DEVICE_REQUIRED' });
         return;
       }
-      // Calls through the media server need clients that encrypt frames, and
-      // those pick their own participant id.
-      if (this.sfuEnabled && !parsed.data.participantId) {
+      // Calls through the media server need clients that encrypt frames:
+      // those pick their own participant id and show a key for the call that
+      // the other participants send their frame keys to.
+      const callKey = this.sfuEnabled ? parsed.data.callKey : undefined;
+      if (this.sfuEnabled && (!parsed.data.participantId || !callKey)) {
         acknowledge?.({ ok: false, error: 'INVALID_REQUEST' });
         return;
       }
       try {
+        // The other participants check this signature themselves against the
+        // device directory; checking it here too keeps a key nobody would
+        // accept out of the call.
+        if (callKey && !await this.callKeySignedByDevice(socket, parsed.data.channelId, parsed.data.participantId!, callKey)) {
+          acknowledge?.({ ok: false, error: 'INVALID_REQUEST' });
+          return;
+        }
         const authorized = await this.joinUnderAuthorizationLock(socket, parsed.data.channelId);
         if (!authorized) {
           acknowledge?.({ ok: false, error: 'FORBIDDEN' });
@@ -366,6 +406,7 @@ export class VoiceSignalingHub {
           parsed.data.channelId,
           new Date(),
           parsed.data.participantId,
+          callKey,
         );
         // Authorization revocation can finish between the database lock being
         // released and this continuation resuming. Registry mutation and this
@@ -385,17 +426,21 @@ export class VoiceSignalingHub {
           }
           this.notifyParticipantLeft(joined.previous);
         }
+        // Call keys go only to the call's own participants, and only in a
+        // call through the media server; a direct call is told what it was
+        // told before.
+        const shown = this.sfuEnabled ? (entry: VoiceParticipant) => entry : publicParticipant;
         if (joined.joined) this.notifyParticipants(
           parsed.data.channelId,
           'voice:participant-joined',
-          joined.participant,
+          shown(joined.participant),
           joined.participant.participantId,
         );
         this.broadcastPresence(parsed.data.channelId);
         acknowledge?.({
           ok: true,
-          self: joined.participant,
-          participants: joined.existing,
+          self: publicParticipant(joined.participant),
+          participants: joined.existing.map(shown),
           iceServers: this.iceServers,
           ...(this.sfuEnabled ? { media: 'sfu' as const } : {}),
         });
@@ -482,8 +527,8 @@ export class VoiceSignalingHub {
 
     // Frame keys of calls through the media server: relayed, like signals,
     // only between two current participants of the same call. The server
-    // cannot read them (they are encrypted to the target device) or change
-    // them (they are signed by the sender device).
+    // cannot read them (they are encrypted to the target's key for the call)
+    // or change them (they are signed by the sender device).
     socket.on('voice:key', (value: unknown, acknowledge?: BasicAcknowledgement) => {
       if (!this.sfuEnabled || !consumeSocketRate(socket, 'voice-key', 600, 60_000)) {
         acknowledge?.({ ok: false });
@@ -522,6 +567,28 @@ export class VoiceSignalingHub {
       this.watchVersions.delete(socket.id);
       this.watchQueues.delete(socket.id);
     });
+  }
+
+  /** Whether the socket's own device signed this call key for this channel and participant id. */
+  private async callKeySignedByDevice(
+    socket: AuthenticatedSocket,
+    channelId: string,
+    participantIdValue: string,
+    callKey: VoiceCallKey,
+  ): Promise<boolean> {
+    const identityKey = await this.deviceIdentity(socket.userId!, socket.deviceId!);
+    if (!identityKey) return false;
+    try {
+      return verifyDevicePayloadSignature(identityKey, serializeVoiceCallKey({
+        type: 'voice-call-key',
+        channelId,
+        participantId: participantIdValue,
+        deviceId: socket.deviceId!,
+        publicKey: callKey.publicKey,
+      }), callKey.signature);
+    } catch {
+      return false;
+    }
   }
 
   private async joinUnderAuthorizationLock(socket: AuthenticatedSocket, channelId: string): Promise<boolean> {
@@ -603,7 +670,8 @@ export class VoiceSignalingHub {
   }
 }
 
-function publicParticipant(participant: StoredVoiceParticipant): VoiceParticipant {
+/** A participant as anyone who may see the channel is told: without its call key. */
+function publicParticipant(participant: VoiceParticipant): VoiceParticipant {
   return {
     participantId: participant.participantId,
     userId: participant.userId,
@@ -612,6 +680,22 @@ function publicParticipant(participant: StoredVoiceParticipant): VoiceParticipan
     speaking: participant.speaking,
     joinedAt: participant.joinedAt,
   };
+}
+
+/** A participant as the others in its call are told: with the call key it joined with, if any. */
+function callParticipant(participant: StoredVoiceParticipant): VoiceParticipant {
+  return {
+    ...publicParticipant(participant),
+    ...(participant.callKey ? { callKey: { ...participant.callKey } } : {}),
+  };
+}
+
+async function loadDeviceIdentity(userId: string, deviceId: string): Promise<string | null> {
+  const device = await db.query.devices.findFirst({
+    columns: { identityKey: true },
+    where: and(eq(devices.id, deviceId), eq(devices.userId, userId), isNull(devices.revokedAt)),
+  });
+  return device?.identityKey ?? null;
 }
 
 export function parseVoiceSignal(value: unknown): { envelope: SignedVoiceSignalEnvelope; signature: string } | null {

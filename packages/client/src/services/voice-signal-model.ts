@@ -9,6 +9,8 @@ import { t } from '../i18n';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const PARTICIPANT_ID = /^[A-Za-z0-9_-]{1,128}$/;
 const SIGNATURE = /^[A-Za-z0-9+/]{86}==$/;
+/** base64 of an X25519 public key (32 bytes). */
+const CALL_PUBLIC_KEY = /^[A-Za-z0-9+/]{43}=$/;
 
 export interface IncomingVoiceSignal {
   envelope: SignedVoiceSignalEnvelope;
@@ -128,6 +130,25 @@ export function parseIncomingVoiceSignal(value: unknown): IncomingVoiceSignal | 
   return envelope ? { envelope, signature: value.signature } : null;
 }
 
+/**
+ * A participant as a call through the media server shows it to the call's
+ * own participants: with the key it shows for the call, if it has one. The
+ * signature is checked where a frame key is sent to it (VoiceFrameKeys).
+ */
+export function parseVoiceCallParticipant(value: unknown): VoiceParticipant | null {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
+  const { callKey, ...rest } = value as Record<string, unknown>;
+  const participant = parseVoiceParticipant(rest);
+  if (!participant) return null;
+  if (!('callKey' in value)) return participant;
+  if (
+    !isExactObject(callKey, ['publicKey', 'signature'])
+    || typeof callKey.publicKey !== 'string' || !CALL_PUBLIC_KEY.test(callKey.publicKey)
+    || typeof callKey.signature !== 'string' || !SIGNATURE.test(callKey.signature)
+  ) return null;
+  return { ...participant, callKey: { publicKey: callKey.publicKey, signature: callKey.signature } };
+}
+
 export function parseVoiceParticipant(value: unknown): VoiceParticipant | null {
   if (!isExactObject(value, [
     'participantId', 'userId', 'deviceId', 'muted', 'speaking', 'joinedAt',
@@ -164,7 +185,8 @@ export function parseVoiceJoinResult(value: unknown): VoiceJoinResult | null {
   if (media !== undefined && media !== 'sfu') return null;
   const self = parseVoiceParticipant(candidate.self);
   if (!self || !Array.isArray(candidate.participants) || candidate.participants.length > 8) return null;
-  const participants = candidate.participants.map(parseVoiceParticipant);
+  // Call keys come only with a call through the media server.
+  const participants = candidate.participants.map(media === 'sfu' ? parseVoiceCallParticipant : parseVoiceParticipant);
   if (participants.some((participant) => !participant)) return null;
   const iceServers = normalizeVoiceIceServers(candidate.iceServers);
   if (!iceServers) return null;

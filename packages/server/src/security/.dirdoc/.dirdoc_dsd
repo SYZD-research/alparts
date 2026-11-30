@@ -167,6 +167,16 @@
         "note": "MLS KeyPackage の検証"
       },
       {
+        "name": "passkey-algorithms.test.ts",
+        "type": "file",
+        "note": "単体テスト"
+      },
+      {
+        "name": "passkey-algorithms.ts",
+        "type": "file",
+        "note": "新しいパスキーの署名方式（RSA を含まない）"
+      },
+      {
         "name": "password-migration.integration.test.ts",
         "type": "file",
         "note": "DB を使う結合テスト"

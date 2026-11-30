@@ -2,48 +2,287 @@
   "format": "dirdoc/pfd",
   "version": 1,
   "target": "m8_voice.py",
-  "summary": "M8: 音声通話。ルームの付与・P2P の参加者表・SFU のセッション・在席の監視 (M8a)、SFU コーディネーター実コード (M8b)、フレーム鍵の実コード (M8k)、通話音声を得られる者 (M8c)",
+  "target_hash": "sha256:28ce92ec6ffc1cfc41ff8ab2d1af4bb1132523706410511f0b7ce22683c9cccd",
+  "summary": "M8: 音声通話。ルームの付与・P2P の参加者表・SFU のセッション・在席の監視 (M8a)、SFU コーディネーター実コード (M8b)、フレーム鍵の実コード (M8k。通話用の鍵の署名確認 KC を含む)、通話音声を得られる者 (M8c。通話後に端末の保存内容を得た場合の VE2-later を含む)",
   "overview": {
     "types": [
       {
         "id": "S",
         "name": "S / Variant",
-        "summary": "M8a の状態と、規則の変種（対照）。CONNECT_VOICE だけを失う失効（connect_only）と、そのときにルームを離れるか（call_loss_leaves_rooms）を含む"
+        "summary": "M8a の状態と、規則の変種（対照）。CONNECT_VOICE だけを失う失効（connect_only）と、そのときにルームを離れるか（call_loss_leaves_rooms）を含む",
+        "line": 63,
+        "signature": "class S(NamedTuple)"
       }
     ],
     "functions": [
       {
         "id": "bfs",
         "name": "bfs(initial, successors, violations, stop)",
-        "summary": "共通の幅優先探索"
+        "summary": "共通の幅優先探索",
+        "line": 365,
+        "signature": "def bfs(initial, successors, violations, stop=frozenset())"
       },
       {
         "id": "run_m8a",
         "name": "run_m8a()",
-        "summary": "ルーム付与、P2P の通話表、SFU の socket セッション、在席の監視を、await 点の全順序と権限失効・切断の割り込みで探索する。VP8 は CONNECT_VOICE だけを失っても通話が終わること"
+        "summary": "ルーム付与、P2P の通話表、SFU の socket セッション、在席の監視を、await 点の全順序と権限失効・切断の割り込みで探索する。VP8 は CONNECT_VOICE だけを失っても通話が終わること",
+        "line": 397,
+        "signature": "def run_m8a() -> None"
       },
       {
         "id": "run_m8b",
         "name": "run_m8b()",
-        "summary": "voice-sfu-harness.mts で VoiceCoordinator の実コードを、mediasoup の代役に対する全順序で実行する"
+        "summary": "voice-sfu-harness.mts で VoiceCoordinator の実コードを、mediasoup の代役に対する全順序で実行する",
+        "line": 482,
+        "signature": "def run_m8b() -> None"
       },
       {
         "id": "run_m8k",
         "name": "run_m8k()",
-        "summary": "voice-keys-harness.mts で通話鍵の管理の実コードを、配送・重複・通知・インストール・中継の失敗の順序を選ぶサーバーの下で、7構成と対照7件で実行する"
+        "summary": "voice-keys-harness.mts で通話鍵の管理の実コードを、配送・重複・通知・インストール・中継の失敗の順序を選ぶサーバーの下で、7構成と対照7件で実行する",
+        "line": 565,
+        "signature": "def run_m8k() -> None"
       },
       {
         "id": "run_m8c",
         "name": "run_m8c()",
-        "summary": "通話音声を得られる者を P2P（DTLS-SRTP、TURN は暗号文を中継）と SFU（DTLS はサーバーで終端、フレームは端から端へ暗号化）で比べる"
+        "summary": "通話音声を得られる者を P2P（DTLS-SRTP、TURN は暗号文を中継）と SFU（DTLS はサーバーで終端、フレームは端から端へ暗号化）で比べる",
+        "line": 635,
+        "signature": "def run_m8c() -> None"
       },
       {
         "id": "run",
         "name": "run()",
-        "summary": "M8a/b/k/c をすべて実行する。M8 全体は 4 コアで約 1 時間"
+        "summary": "M8a/b/k/c をすべて実行する。M8 全体は 4 コアで約 1 時間",
+        "line": 702,
+        "signature": "def run() -> None"
       }
     ],
-    "variables": []
+    "variables": [],
+    "undocumented": [
+      {
+        "id": "CH",
+        "kind": "variable",
+        "line": 56,
+        "signature": "CH = ('C1', 'C2')"
+      },
+      {
+        "id": "S.foreign",
+        "kind": "variable",
+        "line": 79,
+        "signature": "foreign: bool = False"
+      },
+      {
+        "id": "Variant",
+        "kind": "type",
+        "line": 83,
+        "signature": "class Variant"
+      },
+      {
+        "id": "Variant.max_ops",
+        "kind": "variable",
+        "line": 84,
+        "signature": "max_ops: int = 3"
+      },
+      {
+        "id": "Variant.ops",
+        "kind": "variable",
+        "line": 85,
+        "signature": "ops: tuple = ('J1', 'J2', 'S1', 'S2', 'L1', 'SL1', 'CL1', 'W')"
+      },
+      {
+        "id": "Variant.lock",
+        "kind": "variable",
+        "line": 86,
+        "signature": "lock: bool = True"
+      },
+      {
+        "id": "Variant.p2p_postcondition",
+        "kind": "variable",
+        "line": 87,
+        "signature": "p2p_postcondition: bool = True"
+      },
+      {
+        "id": "Variant.sfu_listener",
+        "kind": "variable",
+        "line": 88,
+        "signature": "sfu_listener: bool = True"
+      },
+      {
+        "id": "Variant.watch_room_filter",
+        "kind": "variable",
+        "line": 89,
+        "signature": "watch_room_filter: bool = True"
+      },
+      {
+        "id": "Variant.sfu_requires_call",
+        "kind": "variable",
+        "line": 90,
+        "signature": "sfu_requires_call: bool = True"
+      },
+      {
+        "id": "Variant.revoke",
+        "kind": "variable",
+        "line": 91,
+        "signature": "revoke: tuple = CH"
+      },
+      {
+        "id": "Variant.connect_only",
+        "kind": "variable",
+        "line": 92,
+        "signature": "connect_only: tuple = ('C1')"
+      },
+      {
+        "id": "Variant.call_loss_leaves_rooms",
+        "kind": "variable",
+        "line": 93,
+        "signature": "call_loss_leaves_rooms: bool = True"
+      },
+      {
+        "id": "m8a_initial",
+        "kind": "function",
+        "line": 96,
+        "signature": "def m8a_initial() -> S"
+      },
+      {
+        "id": "_release",
+        "kind": "function",
+        "line": 101,
+        "signature": "def _release(s: S) -> S"
+      },
+      {
+        "id": "_leave_room",
+        "kind": "function",
+        "line": 109,
+        "signature": "def _leave_room(s: S, room: tuple, v: Variant) -> S"
+      },
+      {
+        "id": "_set_thread",
+        "kind": "function",
+        "line": 122,
+        "signature": "def _set_thread(s: S, i: int, thread) -> S"
+      },
+      {
+        "id": "_can_share",
+        "kind": "function",
+        "line": 131,
+        "signature": "def _can_share(s: S, v: Variant) -> bool"
+      },
+      {
+        "id": "_take_share",
+        "kind": "function",
+        "line": 135,
+        "signature": "def _take_share(s: S, v: Variant) -> S"
+      },
+      {
+        "id": "_drop_share",
+        "kind": "function",
+        "line": 139,
+        "signature": "def _drop_share(s: S, v: Variant) -> S"
+      },
+      {
+        "id": "_sfu_fail",
+        "kind": "function",
+        "line": 143,
+        "signature": "def _sfu_fail(s: S, c: str, pid: int) -> S"
+      },
+      {
+        "id": "_step",
+        "kind": "function",
+        "line": 150,
+        "signature": "def _step(s: S, i: int, v: Variant)"
+      },
+      {
+        "id": "_watch_reply",
+        "kind": "function",
+        "line": 262,
+        "signature": "def _watch_reply(s: S, channels: tuple, v: Variant) -> S"
+      },
+      {
+        "id": "m8a_successors",
+        "kind": "function",
+        "line": 270,
+        "signature": "def m8a_successors(s: S, v: Variant)"
+      },
+      {
+        "id": "m8a_violations",
+        "kind": "function",
+        "line": 337,
+        "signature": "def m8a_violations(s: S, v: Variant)"
+      },
+      {
+        "id": "trace",
+        "kind": "function",
+        "line": 389,
+        "signature": "def trace(states, s) -> list[str]"
+      },
+      {
+        "id": "ALL_OPS",
+        "kind": "variable",
+        "line": 448,
+        "signature": "ALL_OPS = [...]"
+      },
+      {
+        "id": "M8B_RUNS",
+        "kind": "variable",
+        "line": 449,
+        "signature": "M8B_RUNS = [...]"
+      },
+      {
+        "id": "M8B_CONTROLS",
+        "kind": "variable",
+        "line": 460,
+        "signature": "M8B_CONTROLS = [...]"
+      },
+      {
+        "id": "M8B_PROPERTIES",
+        "kind": "variable",
+        "line": 470,
+        "signature": "M8B_PROPERTIES = [...]"
+      },
+      {
+        "id": "M8K_WORKERS",
+        "kind": "variable",
+        "line": 515,
+        "signature": "M8K_WORKERS = 4"
+      },
+      {
+        "id": "M8K_RUNS",
+        "kind": "variable",
+        "line": 516,
+        "signature": "M8K_RUNS = [...]"
+      },
+      {
+        "id": "M8K_PROPERTIES",
+        "kind": "variable",
+        "line": 530,
+        "signature": "M8K_PROPERTIES = [...]"
+      },
+      {
+        "id": "M8K_CONTROLS",
+        "kind": "variable",
+        "line": 544,
+        "signature": "M8K_CONTROLS = [...]"
+      },
+      {
+        "id": "audio_readers",
+        "kind": "function",
+        "line": 598,
+        "signature": "def audio_readers(mode: str, capability: str, frame_encryption: bool = True, call_keys: bool = True) -> set[str]"
+      },
+      {
+        "id": "passes_off",
+        "kind": "function",
+        "line": 679,
+        "signature": "def passes_off(attacker: str) -> bool"
+      },
+      {
+        "id": "server_observes",
+        "kind": "function",
+        "line": 692,
+        "signature": "def server_observes(mode: str) -> set[str]"
+      }
+    ]
   },
   "types": [
     {

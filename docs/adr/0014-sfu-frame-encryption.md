@@ -2,6 +2,7 @@
 
 - **Status:** Implemented; independent security acceptance pending
 - **Date:** 2026-10-09
+- **Superseded in part (2026-11-30):** how a frame key is wrapped for its recipient. It is no longer encrypted with RSA-OAEP to a key in the recipient's device bundle but with HPKE to a key the recipient makes for the call and its device signs ([ADR 0016](./0016-per-call-keys-without-rsa.md)). Everything else below remains in force.
 - **Context source:** formal model M8 (VE2, M8k; [re-verification record](../../formal-model/REVERIFICATION.ja.md)), [RISK_REGISTER](../RISK_REGISTER.md) R-052, SPECIFICATION `MEDIA-08`, `MEDIA-09`, `MEDIA-13`
 
 ## Context
@@ -17,7 +18,7 @@ When the operator enables the SFU, every call of the deployment goes through it,
 - **Media mode.** The `voice:join` answer says `media: 'sfu'`. A client joins such a call only under a participant id it chose itself (a fresh random UUID per call), and only if it can encrypt frames (`RTCRtpScriptTransform`). Otherwise it does not join, and tells the user that this browser cannot keep the call private. P2P signaling is refused in SFU mode. The SFU session (`voice:sfu:join`) belongs to the socket's registered call participant under its id (M8 VP7), and media requests are rechecked against the live session, call registry entry and room.
 - **Frames.** SFrame (RFC 9605) with `AES_128_GCM_SHA256_128` runs in a dedicated worker through `RTCRtpScriptTransform`. mediasoup-client sets it on each sender and receiver (`onRtpSender`, `onRtpReceiver`) before any media flows. Each consumer stays paused at the server until the client has its decrypting transform in place. Nothing is sent without a send key. A received frame reaches the decoder only if it decrypts under a key owned by the participant whose stream it arrived on, with a counter not seen before (128-frame window). Every other frame is dropped. The header encoding is checked against all 289 header vectors of the RFC, and encryption against its AES-GCM vector.
 - **Keys.** Each participant makes its own random 32-byte base key with a random 32-bit key id, which is the SFrame KID. It sends the key to each other participant in a `voice:key` message, which is:
-  - wrapped (RSA-OAEP-256) for the recipient device's encryption key, and signed (ECDSA P-256) by the sender device;
+  - wrapped for the recipient and signed (ECDSA P-256) by the sender device. Until 2026-11-30 the key was wrapped with RSA-OAEP-256 for the encryption key in the recipient's device bundle; since then it is wrapped with HPKE for the key the recipient shows for the call ([ADR 0016](./0016-per-call-keys-without-rsa.md));
   - bound to the channel, the sender and target participant ids and device ids, the key id, and a sequence number per sender and target;
   - checked by the receiver against the device directory, also for which user owns each device;
   - accepted only from a current participant and only if its sequence is newer, and only under a key id that no other key of the call used.

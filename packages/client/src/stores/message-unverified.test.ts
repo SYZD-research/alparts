@@ -36,11 +36,7 @@ async function newIdentity(): Promise<Identity> {
   const signingKey = { ...(await crypto.subtle.exportKey('jwk', pair.publicKey)), alg: 'ES256' };
   return {
     privateKey: pair.privateKey,
-    identityKey: JSON.stringify({
-      version: 1,
-      encryptionKey: { kty: 'RSA', n: 'AQAB', e: 'AQAB', alg: 'RSA-OAEP-256' },
-      signingKey,
-    }),
+    identityKey: JSON.stringify({ version: 2, signingKey }),
   };
 }
 

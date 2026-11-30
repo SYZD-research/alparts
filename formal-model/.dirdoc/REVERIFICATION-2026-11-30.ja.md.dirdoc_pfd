@@ -1,0 +1,12 @@
+{
+  "format": "dirdoc/pfd",
+  "version": 1,
+  "target": "REVERIFICATION-2026-11-30.ja.md",
+  "target_hash": "sha256:6354a22b2a28176a16250e2a301292d2a4e986c34ca717b3141a9d732bd531b6",
+  "summary": "通話の鍵プロトコル 2 と端末識別の版 2（ADR 0016）に伴う再検証の記録。変えたモデルとハーネス、M8 の結果（PASS 47 / LIMIT 5、新しい性質 KC と VE2-later）、統合テストと実サービス照合の結果、実施していない検査を記す。",
+  "overview": {
+    "types": [],
+    "functions": [],
+    "variables": []
+  }
+}

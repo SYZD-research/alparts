@@ -2,6 +2,7 @@
   "format": "dirdoc/pfd",
   "version": 1,
   "target": "service-audit.mts",
+  "target_hash": "sha256:f509360523bc9d08f3941bc3356eeea0b7f24925dcf00b7746b54f3ee3670879",
   "summary": "Python モデルが省いた前提を、実サービスで確かめる検査。使い捨ての PostgreSQL 管理者 URL と S3 互換バケットで、専用の新規 DB を作って実行し、終了時に削除する",
   "overview": {
     "types": [],
@@ -9,7 +10,9 @@
       {
         "id": "check",
         "name": "check(id, title, body)",
-        "summary": "1 件の検査を実行して PASS / FINDING を集める。想定外の例外は検査失敗でなく環境エラー"
+        "summary": "1 件の検査を実行して PASS / FINDING を集める。想定外の例外は検査失敗でなく環境エラー",
+        "line": 55,
+        "signature": "async function check(id: string, title: string, body: () => Promise<void> | void)"
       },
       {
         "id": "main",
@@ -17,7 +20,75 @@
         "summary": "上位保護、HTTP ルート、fresh start、プロフィール、PNG、監査ビュー、step-up、ソケット、端末の上限、パスキーの削除、commit 再送、監査 head などを順に検査する"
       }
     ],
-    "variables": []
+    "variables": [],
+    "undocumented": [
+      {
+        "id": "server",
+        "kind": "variable",
+        "line": 16,
+        "signature": "const server = fileURLToPath(...)"
+      },
+      {
+        "id": "require",
+        "kind": "variable",
+        "line": 17,
+        "signature": "const require = createRequire(join(server, 'package.json'))"
+      },
+      {
+        "id": "pg",
+        "kind": "variable",
+        "line": 18,
+        "signature": "const pg = require('pg')"
+      },
+      {
+        "id": "admin",
+        "kind": "variable",
+        "line": 24,
+        "signature": "const admin = new pg.Client(...)"
+      },
+      {
+        "id": "databaseName",
+        "kind": "variable",
+        "line": 25,
+        "signature": "const databaseName = ..."
+      },
+      {
+        "id": "directory",
+        "kind": "variable",
+        "line": 26,
+        "signature": "const directory = await mkdtemp(join(tmpdir(), 'alparts-formal-services-'))"
+      },
+      {
+        "id": "checks",
+        "kind": "variable",
+        "line": 27,
+        "signature": "const checks: Array<{ id: string; title: string; verdict: string; detail?: string }> = []"
+      },
+      {
+        "id": "closeDb",
+        "kind": "variable",
+        "line": 28,
+        "signature": "let closeDb: (() => Promise<void>) | undefined"
+      },
+      {
+        "id": "cleanupObjects",
+        "kind": "variable",
+        "line": 29,
+        "signature": "let cleanupObjects: (() => Promise<void>) | undefined"
+      },
+      {
+        "id": "closeRuntime",
+        "kind": "variable",
+        "line": 30,
+        "signature": "let closeRuntime: (() => Promise<void>) | undefined"
+      },
+      {
+        "id": "samePixelsPng",
+        "kind": "function",
+        "line": 34,
+        "signature": "function samePixelsPng(filter: 0 | 1, red = 60): Buffer"
+      }
+    ]
   },
   "functions": [
     {

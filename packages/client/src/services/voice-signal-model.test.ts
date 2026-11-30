@@ -1,13 +1,21 @@
 import { describe, expect, it } from 'vitest';
-import { serializeVoiceSignalEnvelope } from '@alparts/shared';
+import {
+  serializeVoiceCallKey,
+  serializeVoiceKeyEnvelope,
+  serializeVoiceKeyWrapInfo,
+  serializeVoiceSignalEnvelope,
+} from '@alparts/shared';
 import {
   VoiceSignalSequenceTracker,
   normalizeVoiceIceServers,
   parseIncomingVoiceSignal,
+  parseVoiceCallParticipant,
   parseVoiceChannelPresence,
   parseVoiceJoinResult,
+  parseVoiceParticipant,
   parseVoiceWatchResult,
 } from './voice-signal-model';
+import { parseVoiceKeyMessage } from './voice-sfu-model';
 
 const envelope = {
   type: 'voice-signal' as const,
@@ -60,6 +68,80 @@ describe('voice signaling model', () => {
       participants: [participant('socket_b')],
       iceServers: ice,
     })?.participants?.length).toBe(1);
+  });
+
+  it('takes call keys only where a call through the media server shows them', () => {
+    const callKey = { publicKey: `${'A'.repeat(43)}=`, signature: `${'A'.repeat(86)}==` };
+    const shown = { ...participant('socket_b'), callKey };
+    expect(parseVoiceCallParticipant(shown)).toEqual(shown);
+    expect(parseVoiceCallParticipant(participant('socket_b'))).toEqual(participant('socket_b'));
+    for (const malformed of [
+      { ...callKey, publicKey: 'A'.repeat(44) },
+      { ...callKey, publicKey: `${'A'.repeat(42)}=` },
+      // An RSA modulus of the earlier bundles is not a call key.
+      { ...callKey, publicKey: 'A'.repeat(342) },
+      { ...callKey, signature: 'A'.repeat(88) },
+      { ...callKey, extra: true },
+      { publicKey: callKey.publicKey },
+      null,
+      'key',
+    ]) {
+      expect(parseVoiceCallParticipant({ ...participant('socket_b'), callKey: malformed })).toBeNull();
+    }
+    expect(parseVoiceCallParticipant({ ...shown, extra: true })).toBeNull();
+    // Presence, state updates and direct calls never carry one.
+    expect(parseVoiceParticipant(shown)).toBeNull();
+    expect(parseVoiceChannelPresence({ channelId: envelope.channelId, participants: [shown] })).toBeNull();
+    const join = { ok: true, self: participant('socket_a'), participants: [shown], iceServers: [] };
+    expect(parseVoiceJoinResult(join)).toBeNull();
+    expect(parseVoiceJoinResult({ ...join, media: 'sfu' })?.participants).toEqual([shown]);
+    expect(parseVoiceJoinResult({ ...join, media: 'sfu', self: shown })).toBeNull();
+  });
+
+  it('keeps the signed statements of call keys and frame keys stable', () => {
+    const channelId = envelope.channelId;
+    expect(serializeVoiceCallKey({
+      type: 'voice-call-key', channelId, participantId: 'participant_a', deviceId: envelope.senderDeviceId, publicKey: 'key',
+    })).toBe(JSON.stringify([2, 'voice-call-key', channelId, 'participant_a', envelope.senderDeviceId, 'key']));
+    const key = {
+      type: 'voice-key' as const, sequence: 3, channelId,
+      senderParticipantId: 'participant_a', senderDeviceId: envelope.senderDeviceId,
+      targetParticipantId: 'participant_b', targetDeviceId: '00000000-0000-4000-8000-000000000004',
+      keyId: 7, wrappedKey: 'wrapped',
+    };
+    // Version 2: a version 1 message (RSA-OAEP wrapping) never verifies as one of these.
+    expect(serializeVoiceKeyEnvelope(key)).toBe(JSON.stringify([
+      2, 'voice-key', 3, channelId, 'participant_a', envelope.senderDeviceId,
+      'participant_b', '00000000-0000-4000-8000-000000000004', 7, 'wrapped',
+    ]));
+    expect(serializeVoiceKeyWrapInfo(key)).toBe(JSON.stringify([
+      'alparts-voice-key-wrap', 2, channelId, 'participant_a', envelope.senderDeviceId,
+      'participant_b', '00000000-0000-4000-8000-000000000004', 7,
+    ]));
+  });
+
+  it('takes a relayed frame key only with a wrapped key of the exact size', () => {
+    const message = {
+      envelope: {
+        type: 'voice-key', sequence: 1, channelId: envelope.channelId,
+        senderParticipantId: 'participant_a', senderDeviceId: envelope.senderDeviceId,
+        targetParticipantId: 'participant_b', targetDeviceId: '00000000-0000-4000-8000-000000000004',
+        keyId: 7, wrappedKey: `${'A'.repeat(107)}=`,
+      },
+      signature: `${'A'.repeat(86)}==`,
+    };
+    expect(parseVoiceKeyMessage(message)?.envelope).toEqual(message.envelope);
+    for (const wrappedKey of [
+      // RSA-OAEP ciphertexts of the earlier protocol (2048- and 3072-bit keys).
+      `${'A'.repeat(342)}==`,
+      'A'.repeat(512),
+      'A'.repeat(108),
+      `${'A'.repeat(106)}==`,
+      `${'A'.repeat(111)}=`,
+      '',
+    ]) {
+      expect(parseVoiceKeyMessage({ ...message, envelope: { ...message.envelope, wrappedKey } })).toBeNull();
+    }
   });
 
   it('validates bounded voice-channel presence snapshots', () => {

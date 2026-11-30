@@ -1,0 +1,12 @@
+{
+  "format": "dirdoc/pfd",
+  "version": 1,
+  "target": "0016-per-call-keys-without-rsa.md",
+  "target_hash": "sha256:41c5ef6edff1ab5b54f444e835aa0a358087ce175acfed428d0f5f19cdf0f160",
+  "summary": "ADR 0016: 新しく書かれるものを RSA に依存させないと決めた。通話のフレーム鍵は、参加者が通話ごとに作り端末が署名する X25519 の鍵へ HPKE で送る。新しい端末の識別は署名鍵だけにする。新しいパスキーは ES256 か EdDSA に限る。以前の端末・履歴・パスキーの扱いと残る限界も記す。",
+  "overview": {
+    "types": [],
+    "functions": [],
+    "variables": []
+  }
+}

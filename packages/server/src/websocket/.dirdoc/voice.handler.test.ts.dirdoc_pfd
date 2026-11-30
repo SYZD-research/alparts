@@ -2,8 +2,8 @@
   "format": "dirdoc/pfd",
   "version": 1,
   "target": "voice.handler.test.ts",
-  "target_hash": "sha256:7216ed7716083909c6703bed8bd5fce650f3958202bebdd15174c93b7a0edeee",
-  "summary": "参加者レジストリの上限・経路・移動、署名付きシグナルの形式、音声プレゼンス監視、SFU 経由通話の鍵中継とメディア付与、worker が死んだ参加者だけへの再接続通知と再参加を検証する",
+  "target_hash": "sha256:8baa69749536e5115716f92c60f1b4f27d8f83fa12d8519400d6398715f326f1",
+  "summary": "参加者レジストリの上限・経路・移動、署名付きシグナルの形式、音声プレゼンス監視、SFU 経由通話の鍵中継（80 バイトの包んだ鍵だけ）とメディア付与、通話用の鍵の署名確認（別の端末・participantId・チャンネルの署名は拒否）と鍵を通話の参加者にだけ見せること、直接の通話の応答が変わらないこと、worker が死んだ参加者だけへの再接続通知と再参加を検証する",
   "overview": {
     "types": [],
     "functions": [],
@@ -12,37 +12,37 @@
       {
         "id": "channelA",
         "kind": "variable",
-        "line": 13,
+        "line": 15,
         "signature": "const channelA = '00000000-0000-4000-8000-000000000001'"
       },
       {
         "id": "channelB",
         "kind": "variable",
-        "line": 14,
+        "line": 16,
         "signature": "const channelB = '00000000-0000-4000-8000-000000000002'"
       },
       {
         "id": "deviceA",
         "kind": "variable",
-        "line": 15,
+        "line": 17,
         "signature": "const deviceA = '00000000-0000-4000-8000-000000000011'"
       },
       {
         "id": "deviceB",
         "kind": "variable",
-        "line": 16,
+        "line": 18,
         "signature": "const deviceB = '00000000-0000-4000-8000-000000000012'"
       },
       {
         "id": "fakeSocket",
         "kind": "function",
-        "line": 140,
+        "line": 142,
         "signature": "function fakeSocket(id: string, deviceId: string, rooms: string[])"
       },
       {
         "id": "fakeIo",
         "kind": "function",
-        "line": 161,
+        "line": 163,
         "signature": "function fakeIo(sockets: Array<ReturnType<typeof fakeSocket>>)"
       }
     ]

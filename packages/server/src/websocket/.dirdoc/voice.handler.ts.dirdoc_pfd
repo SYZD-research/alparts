@@ -2,7 +2,7 @@
   "format": "dirdoc/pfd",
   "version": 1,
   "target": "voice.handler.ts",
-  "target_hash": "sha256:c2b8984c3b63258705fd878ecb6d4a255c146b903a784cc81eb7be63e39b126e",
+  "target_hash": "sha256:3ca4344605fb589d72a15913a54abf0f8839a7eebe2b26002889a05681df3953",
   "summary": "通話のシグナリング（参加者レジストリ、`voice:*`）と SFU 経由メディアの `voice:sfu:*` イベント",
   "overview": {
     "types": [
@@ -10,14 +10,14 @@
         "id": "VoiceParticipantRegistry",
         "name": "VoiceParticipantRegistry",
         "summary": "ソケット・参加者 ID・チャンネル別に通話参加者を保持する有界レジストリ",
-        "line": 124,
+        "line": 141,
         "signature": "export class VoiceParticipantRegistry { ... }"
       },
       {
         "id": "VoiceSignalingHub",
         "name": "VoiceSignalingHub",
         "summary": "通話の参加・退出・状態・P2P シグナル・フレーム鍵の中継を担う",
-        "line": 254,
+        "line": 283,
         "signature": "export class VoiceSignalingHub { ... }"
       }
     ],
@@ -26,14 +26,14 @@
         "id": "parseVoiceSignal",
         "name": "parseVoiceSignal()",
         "summary": "署名付きシグナルを検証し、エンベロープと署名に分けて返す（不正なら null）",
-        "line": 617,
+        "line": 701,
         "signature": "export function parseVoiceSignal(value: unknown): { envelope: SignedVoiceSignalEnvelope; signature: string } | null"
       },
       {
         "id": "attachVoiceSfuEvents",
         "name": "attachVoiceSfuEvents()",
         "summary": "`voice:sfu:join/leave` と transport・produce・consume・resume を VoiceCoordinator に接続する",
-        "line": 647,
+        "line": 731,
         "signature": "export function attachVoiceSfuEvents(io: SocketServer, coordinator: VoiceCoordinator, hub: VoiceSignalingHub, authorize: (socket: AuthenticatedSocket, channelId: string) => Promise<boolean> = authorizeSfuVoiceChannel): void"
       }
     ],
@@ -42,295 +42,331 @@
       {
         "id": "uuid",
         "kind": "variable",
-        "line": 30,
+        "line": 35,
         "signature": "const uuid = canonicalUuid"
       },
       {
         "id": "participantId",
         "kind": "variable",
-        "line": 31,
+        "line": 36,
         "signature": "const participantId = z.string().min(1).max(128).regex(/^[A-Za-z0-9_-]+$/)"
       },
       {
         "id": "signature",
         "kind": "variable",
-        "line": 32,
+        "line": 37,
         "signature": "const signature = z.string().length(88).regex(/^[A-Za-z0-9+/]{86}==$/)"
       },
       {
         "id": "nullableText",
         "kind": "variable",
-        "line": 33,
+        "line": 38,
         "signature": "const nullableText = z.string().max(256).nullable()"
       },
       {
         "id": "signalBase",
         "kind": "variable",
-        "line": 34,
+        "line": 39,
         "signature": "const signalBase = {...}"
       },
       {
         "id": "voiceSignalSchema",
         "kind": "variable",
-        "line": 44,
+        "line": 49,
         "signature": "const voiceSignalSchema = z.discriminatedUnion(...)"
+      },
+      {
+        "id": "callKeySchema",
+        "kind": "variable",
+        "line": 84,
+        "signature": "const callKeySchema = z.object(...)"
       },
       {
         "id": "joinSchema",
         "kind": "variable",
-        "line": 78,
+        "line": 91,
         "signature": "const joinSchema = z.object(...)"
       },
       {
         "id": "sfuJoinSchema",
         "kind": "variable",
-        "line": 79,
+        "line": 96,
         "signature": "const sfuJoinSchema = z.object({ channelId: uuid }).strict()"
       },
       {
         "id": "leaveSchema",
         "kind": "variable",
-        "line": 80,
+        "line": 97,
         "signature": "const leaveSchema = z.object({ channelId: uuid }).strict()"
       },
       {
         "id": "voiceKeySchema",
         "kind": "variable",
-        "line": 81,
+        "line": 98,
         "signature": "const voiceKeySchema = z.object(...)"
       },
       {
         "id": "MAX_MEDIA_PARAMETERS_BYTES",
         "kind": "variable",
-        "line": 95,
+        "line": 112,
         "signature": "const MAX_MEDIA_PARAMETERS_BYTES = 16 * 1024"
       },
       {
         "id": "mediaParameters",
         "kind": "variable",
-        "line": 96,
+        "line": 113,
         "signature": "const mediaParameters = z.record(...)"
       },
       {
         "id": "mediaId",
         "kind": "variable",
-        "line": 103,
+        "line": 120,
         "signature": "const mediaId = z.string().min(1).max(64).regex(/^[0-9a-f-]+$/)"
       },
       {
         "id": "direction",
         "kind": "variable",
-        "line": 104,
+        "line": 121,
         "signature": "const direction = z.enum(['send', 'recv'])"
       },
       {
         "id": "sfuTransportSchema",
         "kind": "variable",
-        "line": 105,
+        "line": 122,
         "signature": "const sfuTransportSchema = z.object({ channelId: uuid, direction }).strict()"
       },
       {
         "id": "sfuConnectSchema",
         "kind": "variable",
-        "line": 106,
+        "line": 123,
         "signature": "const sfuConnectSchema = z.object(...)"
       },
       {
         "id": "sfuProduceSchema",
         "kind": "variable",
-        "line": 107,
+        "line": 124,
         "signature": "const sfuProduceSchema = z.object(...)"
       },
       {
         "id": "sfuConsumeSchema",
         "kind": "variable",
-        "line": 108,
+        "line": 125,
         "signature": "const sfuConsumeSchema = z.object(...)"
       },
       {
         "id": "sfuResumeSchema",
         "kind": "variable",
-        "line": 109,
+        "line": 126,
         "signature": "const sfuResumeSchema = z.object({ channelId: uuid, consumerId: mediaId }).strict()"
       },
       {
         "id": "watchSchema",
         "kind": "variable",
-        "line": 110,
+        "line": 127,
         "signature": "const watchSchema = z.object(...)"
       },
       {
         "id": "stateSchema",
         "kind": "variable",
-        "line": 113,
+        "line": 130,
         "signature": "const stateSchema = z.object(...)"
       },
       {
         "id": "StoredVoiceParticipant",
         "kind": "type",
-        "line": 119,
+        "line": 136,
         "signature": "interface StoredVoiceParticipant extends VoiceParticipant { ... }"
       },
       {
         "id": "VoiceParticipantRegistry.constructor",
         "kind": "function",
-        "line": 129,
+        "line": 146,
         "signature": "constructor(private readonly maxParticipantsPerChannel = MAX_VOICE_PARTICIPANTS)"
       },
       {
         "id": "VoiceParticipantRegistry.join",
         "kind": "function",
-        "line": 135,
-        "signature": "join(socketId: string, userId: string, deviceId: string, channelId: string, now = new Date(), publicParticipantId: string = randomUUID()): { participant: VoiceParticipant; existing: VoiceParticipant[]; previous: StoredVoiceParticipant | nul ..."
+        "line": 152,
+        "signature": "join(socketId: string, userId: string, deviceId: string, channelId: string, now = new Date(), publicParticipantId: string = randomUUID(), callKey?: VoiceCallKey): { participant: VoiceParticipant; existing: VoiceParticipant[]; previous: Stor ..."
       },
       {
         "id": "VoiceParticipantRegistry.leave",
         "kind": "function",
-        "line": 177,
+        "line": 197,
         "signature": "leave(socketId: string): StoredVoiceParticipant | null"
       },
       {
         "id": "VoiceParticipantRegistry.update",
         "kind": "function",
-        "line": 188,
+        "line": 208,
         "signature": "update(socketId: string, channelId: string, state: { muted: boolean; speaking: boolean }): VoiceParticipant | null"
       },
       {
         "id": "VoiceParticipantRegistry.get",
         "kind": "function",
-        "line": 200,
+        "line": 220,
         "signature": "get(socketId: string): StoredVoiceParticipant | null"
       },
       {
         "id": "VoiceParticipantRegistry.getByParticipantId",
         "kind": "function",
-        "line": 204,
+        "line": 224,
         "signature": "getByParticipantId(participantIdValue: string): StoredVoiceParticipant | null"
       },
       {
         "id": "VoiceParticipantRegistry.list",
         "kind": "function",
-        "line": 208,
+        "line": 229,
         "signature": "list(channelId: string): VoiceParticipant[]"
+      },
+      {
+        "id": "VoiceParticipantRegistry.callParticipants",
+        "kind": "function",
+        "line": 234,
+        "signature": "private callParticipants(channelId: string): VoiceParticipant[]"
+      },
+      {
+        "id": "VoiceParticipantRegistry.ordered",
+        "kind": "function",
+        "line": 238,
+        "signature": "private ordered(channelId: string): StoredVoiceParticipant[]"
       },
       {
         "id": "VoiceParticipantRegistry.canRoute",
         "kind": "function",
-        "line": 215,
+        "line": 244,
         "signature": "canRoute(senderId: string, targetId: string, channelId: string): boolean"
       },
       {
         "id": "VoiceParticipantRegistry.rollbackJoin",
         "kind": "function",
-        "line": 227,
+        "line": 256,
         "signature": "rollbackJoin(socketId: string, previous: StoredVoiceParticipant | null): void"
       },
       {
         "id": "VoiceParticipantRegistry.restore",
         "kind": "function",
-        "line": 232,
+        "line": 261,
         "signature": "private restore(participant: StoredVoiceParticipant): void"
       },
       {
         "id": "JoinAcknowledgement",
         "kind": "type",
-        "line": 241,
+        "line": 270,
         "signature": "type JoinAcknowledgement = (...)"
       },
       {
         "id": "BasicAcknowledgement",
         "kind": "type",
-        "line": 251,
+        "line": 280,
         "signature": "type BasicAcknowledgement = (result: { ok: boolean }) => void"
       },
       {
         "id": "WatchAcknowledgement",
         "kind": "type",
-        "line": 252,
+        "line": 281,
         "signature": "type WatchAcknowledgement = (...)"
       },
       {
         "id": "VoiceSignalingHub.constructor",
         "kind": "function",
-        "line": 261,
-        "signature": "constructor(private readonly io: SocketServer, registry = new VoiceParticipantRegistry(), private readonly iceServers: VoiceIceServer[] = [...config.voice.iceServers])"
+        "line": 290,
+        "signature": "constructor(private readonly io: SocketServer, registry = new VoiceParticipantRegistry(), private readonly iceServers: VoiceIceServer[] = [...config.voice.iceServers], private readonly deviceIdentity: (userId: string, deviceId: string) => P ..."
       },
       {
         "id": "VoiceSignalingHub.enableSfu",
         "kind": "function",
-        "line": 273,
+        "line": 304,
         "signature": "enableSfu(): void"
       },
       {
         "id": "VoiceSignalingHub.sfuEnabled",
         "kind": "function",
-        "line": 277,
+        "line": 308,
         "signature": "get sfuEnabled(): boolean"
       },
       {
         "id": "VoiceSignalingHub.attach",
         "kind": "function",
-        "line": 281,
+        "line": 312,
         "signature": "attach(socket: AuthenticatedSocket): void"
+      },
+      {
+        "id": "VoiceSignalingHub.callKeySignedByDevice",
+        "kind": "function",
+        "line": 573,
+        "signature": "private async callKeySignedByDevice(socket: AuthenticatedSocket, channelId: string, participantIdValue: string, callKey: VoiceCallKey): Promise<boolean>"
       },
       {
         "id": "VoiceSignalingHub.joinUnderAuthorizationLock",
         "kind": "function",
-        "line": 527,
+        "line": 594,
         "signature": "private async joinUnderAuthorizationLock(socket: AuthenticatedSocket, channelId: string): Promise<boolean>"
       },
       {
         "id": "VoiceSignalingHub.joinPresenceUnderAuthorizationLock",
         "kind": "function",
-        "line": 552,
+        "line": 619,
         "signature": "private async joinPresenceUnderAuthorizationLock(socket: AuthenticatedSocket, channelId: string): Promise<boolean>"
       },
       {
         "id": "VoiceSignalingHub.removeIfChannelRoomLeft",
         "kind": "function",
-        "line": 574,
+        "line": 641,
         "signature": "private removeIfChannelRoomLeft(socketId: string, channelId: string): void"
       },
       {
         "id": "VoiceSignalingHub.notifyParticipantLeft",
         "kind": "function",
-        "line": 581,
+        "line": 648,
         "signature": "private notifyParticipantLeft(participant: StoredVoiceParticipant): void"
       },
       {
         "id": "VoiceSignalingHub.broadcastPresence",
         "kind": "function",
-        "line": 591,
+        "line": 658,
         "signature": "private broadcastPresence(channelId: string): void"
       },
       {
         "id": "VoiceSignalingHub.notifyParticipants",
         "kind": "function",
-        "line": 598,
+        "line": 665,
         "signature": "private notifyParticipants(channelId: string, event: string, payload: unknown, excludedId?: string): void"
       },
       {
         "id": "publicParticipant",
         "kind": "function",
-        "line": 606,
-        "signature": "function publicParticipant(participant: StoredVoiceParticipant): VoiceParticipant"
+        "line": 674,
+        "signature": "function publicParticipant(participant: VoiceParticipant): VoiceParticipant"
+      },
+      {
+        "id": "callParticipant",
+        "kind": "function",
+        "line": 686,
+        "signature": "function callParticipant(participant: StoredVoiceParticipant): VoiceParticipant"
+      },
+      {
+        "id": "loadDeviceIdentity",
+        "kind": "function",
+        "line": 693,
+        "signature": "async function loadDeviceIdentity(userId: string, deviceId: string): Promise<string | null>"
       },
       {
         "id": "VoiceSfuJoinAcknowledgement",
         "kind": "type",
-        "line": 624,
+        "line": 708,
         "signature": "type VoiceSfuJoinAcknowledgement = (...)"
       },
       {
         "id": "ResultAcknowledgement",
         "kind": "type",
-        "line": 638,
+        "line": 722,
         "signature": "type ResultAcknowledgement<T> = (result: ({ ok: true } & T) | { ok: false }) => void"
       },
       {
         "id": "authorizeSfuVoiceChannel",
         "kind": "function",
-        "line": 891,
+        "line": 975,
         "signature": "async function authorizeSfuVoiceChannel(socket: AuthenticatedSocket, channelId: string): Promise<boolean>"
       }
     ]
@@ -340,13 +376,13 @@
       "id": "VoiceParticipantRegistry",
       "name": "VoiceParticipantRegistry",
       "summary": "ソケット・参加者 ID・チャンネル別に通話参加者を保持する有界レジストリ",
-      "document": "チャンネルごとの人数上限（既定 `MAX_VOICE_PARTICIPANTS`）を超えると `VOICE_CHANNEL_FULL`。同じソケットが別チャンネルへ移ると前の参加を外して `previous` として返し、満員なら復元する。`rollbackJoin` で参加を取り消せる。`canRoute` は同一チャンネルの別参加者同士だけ true。ミュート中は speaking が常に false。"
+      "document": "チャンネルごとの人数上限（既定 `MAX_VOICE_PARTICIPANTS`）を超えると `VOICE_CHANNEL_FULL`。同じソケットが別チャンネルへ移ると前の参加を外して `previous` として返し、満員なら復元する。`rollbackJoin` で参加を取り消せる。`canRoute` は同一チャンネルの別参加者同士だけ true。ミュート中は speaking が常に false。\n\n参加者は、参加時に示した通話用の鍵（`callKey`）があればそれも持つ。`join` が返す参加者には鍵が付き、`list`（在席の通知用）と `update` が返す参加者には付かない。同じソケットが同じチャンネルへもう一度参加しても、participantId と鍵は変わらない。"
     },
     {
       "id": "VoiceSignalingHub",
       "name": "VoiceSignalingHub",
       "summary": "通話の参加・退出・状態・P2P シグナル・フレーム鍵の中継を担う",
-      "document": "`attach(socket)` で `voice:watch / join / leave / state / signal / key` を登録する。\n\n- join: デバイス必須。`VIEW_CHANNELS|CONNECT_VOICE` を認可した上で、ワークスペースの共有ロック内でルーム参加し、レジストリ登録後にルーム所属を再確認して、失われていれば取り消す。SFU 有効時はクライアント指定の participantId が必須。\n- channel ルームからの退出（権限剥奪含む）をアダプタの `leave-room` で検知し、参加者を自動的に外す。\n- signal（P2P 用）は SFU 有効時は拒否。署名付きエンベロープの送信者・デバイス・宛先が現在の参加者と一致し、双方がチャンネルルームに居る場合のみ中継する。\n- key（SFU 通話のフレーム鍵）は SFU 有効時のみ。サーバーは宛先デバイス向けに暗号化された鍵を読めず、送信デバイスの署名を変更できない。\n- watch: 複数チャンネルの音声プレゼンスを購読する。ソケットごとにバージョンとキューで直列化し、古い要求は破棄する。"
+      "document": "`attach(socket)` で `voice:watch / join / leave / state / signal / key` を登録する。\n\n- join: デバイス必須。`VIEW_CHANNELS|CONNECT_VOICE` を認可した上で、ワークスペースの共有ロック内でルーム参加し、レジストリ登録後にルーム所属を再確認して、失われていれば取り消す。SFU 有効時はクライアント指定の participantId と、通話用の鍵 `callKey`（X25519 公開鍵と端末の署名）が必須。鍵の署名は、その端末の登録済みの識別鍵（失効していないもの。コンストラクタの `deviceIdentity` で取得）で、チャンネルと participantId に対して確かめ、合わなければルームへ入れる前に `INVALID_REQUEST` で断る。ほかの参加者も自分で署名を確かめるので、ここでの確認は誰も受け入れない鍵を通話に入れないためのもの。\n- 通話用の鍵は、SFU 有効時に、その通話の参加者へ送る内容（参加への応答の `participants` と `voice:participant-joined`）にだけ入れる。在席の通知（`voice:participants-changed`、watch の応答）、`voice:participant-updated`、直接の通話（P2P）の応答には入れない。\n- channel ルームからの退出（権限剥奪含む）をアダプタの `leave-room` で検知し、参加者を自動的に外す。\n- signal（P2P 用）は SFU 有効時は拒否。署名付きエンベロープの送信者・デバイス・宛先が現在の参加者と一致し、双方がチャンネルルームに居る場合のみ中継する。\n- key（SFU 通話のフレーム鍵）は SFU 有効時のみ。`wrappedKey` はちょうど 80 バイト（HPKE）の base64 だけを通す。サーバーは宛先の通話用の鍵へ暗号化された鍵を読めず、送信デバイスの署名を変更できない。\n- watch: 複数チャンネルの音声プレゼンスを購読する。ソケットごとにバージョンとキューで直列化し、古い要求は破棄する。"
     }
   ],
   "functions": [

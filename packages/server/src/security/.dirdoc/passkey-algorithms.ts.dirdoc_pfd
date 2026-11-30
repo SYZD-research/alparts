@@ -1,0 +1,28 @@
+{
+  "format": "dirdoc/pfd",
+  "version": 1,
+  "target": "passkey-algorithms.ts",
+  "target_hash": "sha256:987f9afd08cf452f0fac515d8a2dae40da679653c236aace7032e6bf56f9d8c2",
+  "summary": "新しいパスキーに使える署名方式の一覧。RSA に依存する方式（RS256）は提示しない",
+  "overview": {
+    "types": [],
+    "functions": [],
+    "variables": [
+      {
+        "id": "PASSKEY_ALGORITHMS",
+        "name": "PASSKEY_ALGORITHMS",
+        "summary": "新しいパスキーの署名方式（COSE 識別子、提示する順）：ES256（-7）と EdDSA（-8）。登録の検証でも同じ一覧で確かめる",
+        "line": 12,
+        "signature": "export const PASSKEY_ALGORITHMS: readonly number[] = Object.freeze([-7, -8])"
+      }
+    ],
+    "undocumented": []
+  },
+  "variables": [
+    {
+      "id": "PASSKEY_ALGORITHMS",
+      "name": "PASSKEY_ALGORITHMS",
+      "summary": "新しいパスキーの署名方式（COSE 識別子、提示する順）：ES256（-7）と EdDSA（-8）。登録の検証でも同じ一覧で確かめる"
+    }
+  ]
+}

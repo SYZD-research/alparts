@@ -2,6 +2,7 @@
   "format": "dirdoc/pfd",
   "version": 1,
   "target": "LIMITATIONS.md",
+  "target_hash": "sha256:f3df6211fe2c9665c67a1bb7a915003a837f066a6dadd0ccdf8b77bb0fb66617",
   "summary": "Phase 1 プロトタイプの制限事項（日本語）。現在の境界、実施済みの最終確認、認証・E2EE・履歴・検索・通知・添付・音声・監査・バックアップ・配布など分野別の制限、正式仕様上の延期事項を記す。",
   "overview": {
     "types": [],

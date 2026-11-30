@@ -2,10 +2,121 @@
   "format": "dirdoc/pfd",
   "version": 1,
   "target": "voice-frame-keys.test.ts",
-  "summary": "通話フレーム鍵（形式モデル M8k）：相互に読める、新規参加者と退出者が範囲外を読めない、再生・誤宛先・偽造・参加者外の鍵の拒否を検証する",
+  "target_hash": "sha256:137c38ee47c258689a78a32a82356e92302287776ef705e33c988c8d9188a209",
+  "summary": "通話フレーム鍵（形式モデル M8k）：相互に読める、新規参加者と退出者が範囲外を読めない、再生・誤宛先・偽造・参加者外の鍵の拒否、別の送信者や keyId へ写した鍵が開かないこと、デバイスが署名していない通話用の鍵には送らないこと、通話用の鍵が変わった参加者を外すことを検証する",
   "overview": {
     "types": [],
     "functions": [],
-    "variables": []
+    "variables": [],
+    "undocumented": [
+      {
+        "id": "CHANNEL",
+        "kind": "variable",
+        "line": 8,
+        "signature": "const CHANNEL = '00000000-0000-4000-8000-0000000000c1'"
+      },
+      {
+        "id": "peerOf",
+        "kind": "function",
+        "line": 11,
+        "signature": "const peerOf = (name: string): VoiceKeyPeer => ..."
+      },
+      {
+        "id": "callKeyStatement",
+        "kind": "function",
+        "line": 17,
+        "signature": "const callKeyStatement = (peer: { participantId: string; deviceId: string }, publicKey: string): SignedVoiceCallKey => ..."
+      },
+      {
+        "id": "signedCallKey",
+        "kind": "function",
+        "line": 20,
+        "signature": "const signedCallKey = (peer: { participantId: string; deviceId: string }, publicKey: string, signer = peer.deviceId) => ..."
+      },
+      {
+        "id": "verifyCallKey",
+        "kind": "function",
+        "line": 24,
+        "signature": "const verifyCallKey = async (callKey: SignedVoiceCallKey, signature: string, identityKey: string) => ..."
+      },
+      {
+        "id": "contextTag",
+        "kind": "function",
+        "line": 29,
+        "signature": "const contextTag = (context: VoiceKeyWrapContext) => ..."
+      },
+      {
+        "id": "wrap",
+        "kind": "function",
+        "line": 40,
+        "signature": "function wrap(key: Uint8Array, recipientCallKey: string, context: VoiceKeyWrapContext): string"
+      },
+      {
+        "id": "unwrap",
+        "kind": "function",
+        "line": 46,
+        "signature": "function unwrap(wrapped: string, ownCallKey: string, context: VoiceKeyWrapContext): Uint8Array"
+      },
+      {
+        "id": "Call",
+        "kind": "type",
+        "line": 59,
+        "signature": "class Call { ... }"
+      },
+      {
+        "id": "Call.keyId",
+        "kind": "function",
+        "line": 67,
+        "signature": "keyId(): number"
+      },
+      {
+        "id": "Call.peers",
+        "kind": "function",
+        "line": 71,
+        "signature": "peers(): VoiceKeyPeer[]"
+      },
+      {
+        "id": "Call.join",
+        "kind": "function",
+        "line": 75,
+        "signature": "async join(name: string): Promise<Client>"
+      },
+      {
+        "id": "Call.leave",
+        "kind": "function",
+        "line": 87,
+        "signature": "async leave(name: string): Promise<void>"
+      },
+      {
+        "id": "Call.send",
+        "kind": "function",
+        "line": 96,
+        "signature": "async send(envelope: SignedVoiceKeyEnvelope, signature: string): Promise<boolean>"
+      },
+      {
+        "id": "Call.settle",
+        "kind": "function",
+        "line": 109,
+        "signature": "async settle(): Promise<void>"
+      },
+      {
+        "id": "Client",
+        "kind": "type",
+        "line": 116,
+        "signature": "class Client { ... }"
+      },
+      {
+        "id": "Client.constructor",
+        "kind": "function",
+        "line": 125,
+        "signature": "constructor(call: Call, readonly name: string)"
+      },
+      {
+        "id": "Client.reaches",
+        "kind": "function",
+        "line": 166,
+        "signature": "async reaches(receiver: Client): Promise<boolean>"
+      }
+    ]
   }
 }

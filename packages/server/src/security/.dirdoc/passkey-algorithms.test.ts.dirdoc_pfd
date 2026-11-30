@@ -1,0 +1,56 @@
+{
+  "format": "dirdoc/pfd",
+  "version": 1,
+  "target": "passkey-algorithms.test.ts",
+  "target_hash": "sha256:36a574b1b7b7c9f76e123d1a566da89ff1ba3749e0789b44791950df40df3fe8",
+  "summary": "新しいパスキーの署名方式の検査。提示が ES256 と EdDSA だけであること、RS256 の登録が検証で拒否されること（一覧を渡さなければ通る対照つき）を、ソフトウェア認証器の登録応答と SimpleWebAuthn で確かめる",
+  "overview": {
+    "types": [],
+    "functions": [],
+    "variables": [],
+    "undocumented": [
+      {
+        "id": "origin",
+        "kind": "variable",
+        "line": 7,
+        "signature": "const origin = 'https://app.example.test'"
+      },
+      {
+        "id": "rpID",
+        "kind": "variable",
+        "line": 8,
+        "signature": "const rpID = 'app.example.test'"
+      },
+      {
+        "id": "bytes",
+        "kind": "function",
+        "line": 9,
+        "signature": "const bytes = (value: string) => ..."
+      },
+      {
+        "id": "cbor",
+        "kind": "function",
+        "line": 13,
+        "signature": "function cbor(value: unknown): Buffer"
+      },
+      {
+        "id": "credentialKeys",
+        "kind": "variable",
+        "line": 33,
+        "signature": "const credentialKeys: Record<string, () => Map<number, unknown>> = {...}"
+      },
+      {
+        "id": "registration",
+        "kind": "function",
+        "line": 49,
+        "signature": "function registration(challenge: string, credentialKey: Map<number, unknown>)"
+      },
+      {
+        "id": "verify",
+        "kind": "function",
+        "line": 73,
+        "signature": "const verify = (kind: string, supportedAlgorithmIDs?: number[]) => ..."
+      }
+    ]
+  }
+}

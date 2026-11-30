@@ -1,3 +1,19 @@
+/**
+ * The bundle a device registers as its identity: `{ version: 2, signingKey }`
+ * with its P-256 signing key as a JWK. A device has no long-term encryption
+ * key: channel keys come from its MLS groups and call keys are sent to a key
+ * it makes for each call.
+ */
+export const DEVICE_IDENTITY_VERSION = 2;
+/**
+ * The bundle of devices registered before version 2. It also holds an
+ * RSA-OAEP encryption key, used only to read channel keys that were delivered
+ * to the device before channels had MLS groups. A device keeps the bundle it
+ * registered with for good (the directory signs its exact bytes), so these
+ * stay valid; no new one is made and nothing new is encrypted to that key.
+ */
+export const LEGACY_DEVICE_IDENTITY_VERSION = 1;
+
 export const DIRECTORY_GENESIS = '0'.repeat(64);
 export interface DirectoryHead {
   userId: string;

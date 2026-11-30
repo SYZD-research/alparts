@@ -18,16 +18,20 @@ import {
 import { assertKeyRecipientState, isGroupEquivocation, requiresGroupKey } from './mls-group-model';
 import { verifiedDirectory } from './directory.service';
 import {
+  DEVICE_IDENTITY_VERSION,
+  LEGACY_DEVICE_IDENTITY_VERSION,
   serializeAttachmentEnvelope,
   serializeDeviceChallengeProof,
   serializeChannelKeyAcknowledgement,
   serializeChannelKeyWrap,
   serializeMessageAad,
   serializeMessageEnvelope,
+  serializeVoiceCallKey,
   serializeVoiceKeyEnvelope,
   serializeVoiceSignalEnvelope,
   type SignedAttachmentEnvelope,
   type SignedMessageEnvelope,
+  type SignedVoiceCallKey,
   type SignedVoiceKeyEnvelope,
   type SignedVoiceSignalEnvelope,
   type User,
@@ -50,14 +54,31 @@ const DB_NAME = 'alparts-crypto';
 const STORE_NAME = 'keys';
 const DB_VERSION = 3;
 
+/** What a device registers as its identity: its P-256 signing key. */
 interface DevicePublicBundle {
-  version: 1;
+  version: typeof DEVICE_IDENTITY_VERSION;
+  signingKey: JsonWebKey;
+}
+
+/**
+ * The identity of a device registered before version 2. Its RSA key received
+ * the channel keys of the time before channels had MLS groups; it is kept to
+ * read those, and nothing new is encrypted to it.
+ */
+interface LegacyDevicePublicBundle {
+  version: typeof LEGACY_DEVICE_IDENTITY_VERSION;
   encryptionKey: JsonWebKey;
   signingKey: JsonWebKey;
 }
 
 interface DesktopDevicePrivateBundle {
-  version: 1;
+  version: typeof DEVICE_IDENTITY_VERSION;
+  identityKey: string;
+  signingPrivateKey: JsonWebKey;
+}
+
+interface LegacyDesktopDevicePrivateBundle {
+  version: typeof LEGACY_DEVICE_IDENTITY_VERSION;
   identityKey: string;
   encryptionPrivateKey: JsonWebKey;
   signingPrivateKey: JsonWebKey;
@@ -65,7 +86,8 @@ interface DesktopDevicePrivateBundle {
 
 interface DeviceKeyMaterial {
   identityKey: string;
-  encryptionPrivateKey: CryptoKey;
+  /** Only a device registered before version 2 has one (see LegacyDevicePublicBundle). */
+  legacyEncryptionPrivateKey: CryptoKey | null;
   signingPrivateKey: CryptoKey;
 }
 
@@ -79,7 +101,8 @@ interface ActiveDevice {
   userId: string;
   deviceId: string;
   identityKey: string;
-  encryptionPrivateKey: CryptoKey;
+  /** Opens channel keys delivered before MLS groups; null on a device registered since. */
+  legacyEncryptionPrivateKey: CryptoKey | null;
   signingPrivateKey: CryptoKey;
 }
 
@@ -149,11 +172,13 @@ async function deleteValue(key: string): Promise<void> {
   });
 }
 
-async function saveValues(entries: Array<readonly [string, unknown]>): Promise<void> {
+/** Writes `entries` and removes `obsolete` in one transaction. */
+async function saveValues(entries: Array<readonly [string, unknown]>, obsolete: readonly string[] = []): Promise<void> {
   const db = await getDb();
   const tx = db.transaction(STORE_NAME, 'readwrite');
   const store = tx.objectStore(STORE_NAME);
   for (const [key, value] of entries) store.put(value, key);
+  for (const key of obsolete) store.delete(key);
   return new Promise((resolve, reject) => {
     tx.oncomplete = () => { db.close(); resolve(); };
     tx.onerror = () => { db.close(); reject(tx.error); };
@@ -192,7 +217,7 @@ async function initializeDeviceSession(user: User, stepUpPassword?: string): Pro
   const generation = deviceSessionGeneration;
   const prefix = devicePrefix(user.id);
   let material = await loadDeviceKeyMaterial(user.id, prefix) ?? await generateDeviceKeys(user.id, prefix);
-  let { encryptionPrivateKey, signingPrivateKey, identityKey } = material;
+  let { legacyEncryptionPrivateKey, signingPrivateKey, identityKey } = material;
 
   const storedDeviceId = await loadValue<string>(`${prefix}:id`);
   const devices = await api.getDevices();
@@ -202,7 +227,7 @@ async function initializeDeviceSession(user: User, stepUpPassword?: string): Pro
   // Never resurrect its long-term identity by registering the same key again.
   if (storedDeviceId && !matching) {
     material = await generateDeviceKeys(user.id, prefix);
-    ({ encryptionPrivateKey, signingPrivateKey, identityKey } = material);
+    ({ legacyEncryptionPrivateKey, signingPrivateKey, identityKey } = material);
     matching = undefined;
   }
   let device;
@@ -228,7 +253,7 @@ async function initializeDeviceSession(user: User, stepUpPassword?: string): Pro
       // complete identity atomically before one bounded registration retry;
       // never retry the rejected identity and never loop on a second 409.
       material = await generateDeviceKeys(user.id, prefix);
-      ({ encryptionPrivateKey, signingPrivateKey, identityKey } = material);
+      ({ legacyEncryptionPrivateKey, signingPrivateKey, identityKey } = material);
       const challenge = await api.getDeviceChallenge();
       const proof = await signDeviceChallenge(user.id, challenge.challenge, signingPrivateKey);
       device = await api.registerDevice(
@@ -240,10 +265,7 @@ async function initializeDeviceSession(user: User, stepUpPassword?: string): Pro
       );
     }
   }
-  const expectedIdentity = JSON.parse(identityKey) as DevicePublicBundle;
-  const returnedIdentity = JSON.parse(device.identityKey) as DevicePublicBundle;
-  if (expectedIdentity.signingKey.x !== returnedIdentity.signingKey.x || expectedIdentity.signingKey.y !== returnedIdentity.signingKey.y
-    || expectedIdentity.encryptionKey.n !== returnedIdentity.encryptionKey.n || expectedIdentity.encryptionKey.e !== returnedIdentity.encryptionKey.e) throw new Error('DIRECTORY_INVALID');
+  if (!sameDeviceKeys(identityKey, device.identityKey)) throw new Error('DIRECTORY_INVALID');
   identityKey = device.identityKey;
   await saveValue(`${prefix}:identity`, identityKey);
   await saveValue(`${prefix}:id`, device.id);
@@ -253,7 +275,7 @@ async function initializeDeviceSession(user: User, stepUpPassword?: string): Pro
     userId: user.id,
     deviceId: device.id,
     identityKey,
-    encryptionPrivateKey,
+    legacyEncryptionPrivateKey,
     signingPrivateKey,
   };
   const directory = await verifiedDirectory(user.id);
@@ -291,42 +313,35 @@ export function isRevokedIdentityRegistrationError(error: unknown): boolean {
   return error instanceof ApiError && error.status === 409 && error.code === 'IDENTITY_REVOKED';
 }
 
+/**
+ * A new identity for this device: a P-256 signing key. No encryption key is
+ * made (see DEVICE_IDENTITY_VERSION). Whatever an earlier identity of this
+ * profile left behind is removed with it.
+ */
 async function generateDeviceKeys(userId: string, prefix: string): Promise<DeviceKeyMaterial> {
   const desktop = Boolean(getDesktopBridge());
-  const encryption = await crypto.subtle.generateKey({
-    name: 'RSA-OAEP',
-    modulusLength: 3072,
-    publicExponent: new Uint8Array([1, 0, 1]),
-    hash: 'SHA-256',
-  }, desktop, ['encrypt', 'decrypt']);
   const signing = await crypto.subtle.generateKey({
     name: 'ECDSA',
     namedCurve: 'P-256',
   }, desktop, ['sign', 'verify']);
 
-  const encryptionKey = await crypto.subtle.exportKey('jwk', encryption.publicKey);
   const signingKey = await crypto.subtle.exportKey('jwk', signing.publicKey);
-  encryptionKey.alg = 'RSA-OAEP-256';
   signingKey.alg = 'ES256';
-  const bundle: DevicePublicBundle = { version: 1, encryptionKey, signingKey };
+  const bundle: DevicePublicBundle = { version: DEVICE_IDENTITY_VERSION, signingKey };
   const identityKey = JSON.stringify(bundle);
   if (!desktop) {
     await saveValues([
-      [`${prefix}:encryption-private`, encryption.privateKey],
       [`${prefix}:signing-private`, signing.privateKey],
       [`${prefix}:identity`, identityKey],
-    ]);
-    return { encryptionPrivateKey: encryption.privateKey, signingPrivateKey: signing.privateKey, identityKey };
+    ], [`${prefix}:encryption-private`]);
+    return { legacyEncryptionPrivateKey: null, signingPrivateKey: signing.privateKey, identityKey };
   }
 
-  const encryptionPrivateKey = await crypto.subtle.exportKey('jwk', encryption.privateKey);
   const signingPrivateKey = await crypto.subtle.exportKey('jwk', signing.privateKey);
-  encryptionPrivateKey.alg = 'RSA-OAEP-256';
   signingPrivateKey.alg = 'ES256';
   const stored: DesktopDevicePrivateBundle = {
-    version: 1,
+    version: DEVICE_IDENTITY_VERSION,
     identityKey,
-    encryptionPrivateKey,
     signingPrivateKey,
   };
   if (!await setDesktopSecret(`device:${userId}`, JSON.stringify(stored))) {
@@ -347,9 +362,17 @@ async function loadDeviceKeyMaterial(userId: string, prefix: string): Promise<De
       loadValue<CryptoKey>(`${prefix}:signing-private`),
       loadValue<string>(`${prefix}:identity`),
     ]);
-    return encryptionPrivateKey instanceof CryptoKey && signingPrivateKey instanceof CryptoKey && identityKey
-      ? { encryptionPrivateKey, signingPrivateKey, identityKey }
-      : null;
+    if (!(signingPrivateKey instanceof CryptoKey) || !identityKey) return null;
+    const bundle = parseDeviceBundle(identityKey);
+    if (!bundle) return null;
+    return {
+      // Only the identity it was made with can use the earlier key.
+      legacyEncryptionPrivateKey: bundle.version === LEGACY_DEVICE_IDENTITY_VERSION && encryptionPrivateKey instanceof CryptoKey
+        ? encryptionPrivateKey
+        : null,
+      signingPrivateKey,
+      identityKey,
+    };
   }
 
   const encoded = await getDesktopSecret(`device:${userId}`);
@@ -369,45 +392,85 @@ async function loadDeviceKeyMaterial(userId: string, prefix: string): Promise<De
   return material;
 }
 
+/**
+ * The P-256 key that verifies a device's signatures, from a bundle of either
+ * version, or null. Signatures never depended on the rest of a bundle.
+ */
+function deviceSigningKey(identityKey: string): JsonWebKey | null {
+  let parsed: Partial<LegacyDevicePublicBundle> | null;
+  try {
+    parsed = JSON.parse(identityKey) as Partial<LegacyDevicePublicBundle> | null;
+  } catch {
+    return null;
+  }
+  if (!parsed || typeof parsed !== 'object') return null;
+  if ((parsed.version as number) !== DEVICE_IDENTITY_VERSION && parsed.version !== LEGACY_DEVICE_IDENTITY_VERSION) return null;
+  const signingKey = parsed.signingKey;
+  return signingKey && typeof signingKey === 'object'
+    && signingKey.kty === 'EC' && signingKey.crv === 'P-256' && signingKey.alg === 'ES256'
+    ? signingKey
+    : null;
+}
+
+/** This device's own bundle of either version, with the keys its version has, or null. */
+function parseDeviceBundle(identityKey: string): DevicePublicBundle | LegacyDevicePublicBundle | null {
+  const signingKey = deviceSigningKey(identityKey);
+  if (!signingKey || typeof signingKey.x !== 'string' || typeof signingKey.y !== 'string') return null;
+  const parsed = JSON.parse(identityKey) as Partial<LegacyDevicePublicBundle>;
+  if ((parsed.version as number) === DEVICE_IDENTITY_VERSION) {
+    return 'encryptionKey' in parsed ? null : { version: DEVICE_IDENTITY_VERSION, signingKey };
+  }
+  const encryptionKey = parsed.encryptionKey;
+  if (
+    !encryptionKey || typeof encryptionKey !== 'object'
+    || encryptionKey.kty !== 'RSA' || encryptionKey.alg !== 'RSA-OAEP-256'
+    || typeof encryptionKey.n !== 'string' || typeof encryptionKey.e !== 'string'
+  ) return null;
+  return { version: LEGACY_DEVICE_IDENTITY_VERSION, encryptionKey, signingKey };
+}
+
+/** Whether two bundles are the same version with the same keys (the server returns its own spelling of a bundle). */
+function sameDeviceKeys(left: string, right: string): boolean {
+  const a = parseDeviceBundle(left);
+  const b = parseDeviceBundle(right);
+  if (!a || !b || a.version !== b.version) return false;
+  if (a.signingKey.x !== b.signingKey.x || a.signingKey.y !== b.signingKey.y) return false;
+  if (a.version !== LEGACY_DEVICE_IDENTITY_VERSION || b.version !== LEGACY_DEVICE_IDENTITY_VERSION) return true;
+  return a.encryptionKey.n === b.encryptionKey.n && a.encryptionKey.e === b.encryptionKey.e;
+}
+
 async function importDesktopDeviceKeys(value: unknown): Promise<DeviceKeyMaterial> {
   if (!value || typeof value !== 'object') throw new Error('SECURE_DEVICE_STORAGE_INVALID');
-  const candidate = value as Partial<DesktopDevicePrivateBundle>;
+  const candidate = value as Partial<LegacyDesktopDevicePrivateBundle>;
+  const publicBundle = typeof candidate.identityKey === 'string' ? parseDeviceBundle(candidate.identityKey) : null;
   if (
-    candidate.version !== 1
+    !publicBundle
+    || (candidate.version as number) !== publicBundle.version
     || typeof candidate.identityKey !== 'string'
-    || !candidate.encryptionPrivateKey
     || !candidate.signingPrivateKey
-    || candidate.encryptionPrivateKey.kty !== 'RSA'
-    || candidate.encryptionPrivateKey.alg !== 'RSA-OAEP-256'
     || candidate.signingPrivateKey.kty !== 'EC'
     || candidate.signingPrivateKey.crv !== 'P-256'
     || candidate.signingPrivateKey.alg !== 'ES256'
-  ) throw new Error('SECURE_DEVICE_STORAGE_INVALID');
-  let publicBundle: DevicePublicBundle;
-  try {
-    publicBundle = JSON.parse(candidate.identityKey) as DevicePublicBundle;
-  } catch {
-    throw new Error('SECURE_DEVICE_STORAGE_INVALID');
-  }
-  if (
-    publicBundle.version !== 1
-    || publicBundle.encryptionKey.kty !== 'RSA'
-    || publicBundle.encryptionKey.n !== candidate.encryptionPrivateKey.n
-    || publicBundle.encryptionKey.e !== candidate.encryptionPrivateKey.e
-    || publicBundle.signingKey.kty !== 'EC'
-    || publicBundle.signingKey.crv !== 'P-256'
     || publicBundle.signingKey.x !== candidate.signingPrivateKey.x
     || publicBundle.signingKey.y !== candidate.signingPrivateKey.y
   ) throw new Error('SECURE_DEVICE_STORAGE_INVALID');
+  const legacy = publicBundle.version === LEGACY_DEVICE_IDENTITY_VERSION ? candidate.encryptionPrivateKey : undefined;
+  if (publicBundle.version === LEGACY_DEVICE_IDENTITY_VERSION) {
+    if (
+      !legacy
+      || legacy.kty !== 'RSA'
+      || legacy.alg !== 'RSA-OAEP-256'
+      || publicBundle.encryptionKey.n !== legacy.n
+      || publicBundle.encryptionKey.e !== legacy.e
+    ) throw new Error('SECURE_DEVICE_STORAGE_INVALID');
+  } else if ('encryptionPrivateKey' in candidate) {
+    throw new Error('SECURE_DEVICE_STORAGE_INVALID');
+  }
   try {
-    const [encryptionPrivateKey, signingPrivateKey] = await Promise.all([
-      crypto.subtle.importKey(
-        'jwk',
-        candidate.encryptionPrivateKey,
-        { name: 'RSA-OAEP', hash: 'SHA-256' },
-        false,
-        ['decrypt'],
-      ),
+    const [legacyEncryptionPrivateKey, signingPrivateKey] = await Promise.all([
+      legacy
+        ? crypto.subtle.importKey('jwk', legacy, { name: 'RSA-OAEP', hash: 'SHA-256' }, false, ['decrypt'])
+        : null,
       crypto.subtle.importKey(
         'jwk',
         candidate.signingPrivateKey,
@@ -416,7 +479,7 @@ async function importDesktopDeviceKeys(value: unknown): Promise<DeviceKeyMateria
         ['sign'],
       ),
     ]);
-    return { encryptionPrivateKey, signingPrivateKey, identityKey: candidate.identityKey };
+    return { legacyEncryptionPrivateKey, signingPrivateKey, identityKey: candidate.identityKey };
   } catch {
     throw new Error('SECURE_DEVICE_STORAGE_INVALID');
   }
@@ -478,10 +541,16 @@ export async function startChannelWithoutHistory(channelId: string): Promise<Cha
   });
 }
 
+/**
+ * A channel key of the time before MLS groups, delivered to this device's
+ * earlier RSA key. Reading only: nothing is encrypted to that key any more,
+ * and a device registered since has none, so no such delivery is for it.
+ */
 async function unwrapChannelKey(encryptedKey: string, device: ActiveDevice): Promise<Uint8Array> {
+  if (!device.legacyEncryptionPrivateKey) throw new Error('LEGACY_KEY_DELIVERY_UNREADABLE');
   const raw = await crypto.subtle.decrypt(
     { name: 'RSA-OAEP' },
-    device.encryptionPrivateKey,
+    device.legacyEncryptionPrivateKey,
     base64ToArrayBuffer(encryptedKey),
   );
   return new Uint8Array(raw);
@@ -1043,40 +1112,26 @@ export async function verifyVoiceKeySignature(
   return verifyDevicePayload(serializeVoiceKeyEnvelope(envelope), signature, identityKey);
 }
 
-/** A call frame key encrypted to another device's directory bundle (RSA-OAEP-256). */
-export async function wrapVoiceKey(key: Uint8Array, recipientIdentityKey: string): Promise<string> {
-  const parsed = JSON.parse(recipientIdentityKey) as DevicePublicBundle;
-  if (parsed.version !== 1 || parsed.encryptionKey?.kty !== 'RSA' || parsed.encryptionKey.alg !== 'RSA-OAEP-256') {
-    throw new Error('Invalid device encryption key');
-  }
-  const publicKey = await crypto.subtle.importKey(
-    'jwk',
-    { kty: 'RSA', n: parsed.encryptionKey.n, e: parsed.encryptionKey.e, alg: 'RSA-OAEP-256', ext: true },
-    { name: 'RSA-OAEP', hash: 'SHA-256' },
-    false,
-    ['encrypt'],
-  );
-  return arrayBufferToBase64(await crypto.subtle.encrypt({ name: 'RSA-OAEP' }, publicKey, key as Uint8Array<ArrayBuffer>));
+/** This device's statement of the key it shows for one call (see SignedVoiceCallKey). */
+export async function signVoiceCallKey(envelope: SignedVoiceCallKey): Promise<string> {
+  return signDevicePayload(serializeVoiceCallKey(envelope));
 }
 
-/** A call frame key encrypted to this device. */
-export async function unwrapVoiceKey(wrappedKey: string): Promise<Uint8Array> {
-  return new Uint8Array(await crypto.subtle.decrypt(
-    { name: 'RSA-OAEP' },
-    getActiveDevice().encryptionPrivateKey,
-    base64ToArrayBuffer(wrappedKey),
-  ));
+export async function verifyVoiceCallKeySignature(
+  envelope: SignedVoiceCallKey,
+  signature: string,
+  identityKey: string,
+): Promise<boolean> {
+  return verifyDevicePayload(serializeVoiceCallKey(envelope), signature, identityKey);
 }
 
 export async function verifyDevicePayload(payload: string, signature: string, identityKey: string): Promise<boolean> {
   try {
-    const parsed = JSON.parse(identityKey) as DevicePublicBundle;
-    if (parsed.version !== 1 || parsed.signingKey.kty !== 'EC' || parsed.signingKey.crv !== 'P-256' || parsed.signingKey.alg !== 'ES256') {
-      return false;
-    }
+    const signingKey = deviceSigningKey(identityKey);
+    if (!signingKey) return false;
     const publicKey = await crypto.subtle.importKey(
       'jwk',
-      parsed.signingKey,
+      signingKey,
       { name: 'ECDSA', namedCurve: 'P-256' },
       false,
       ['verify'],

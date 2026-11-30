@@ -2,6 +2,7 @@
   "format": "dirdoc/pfd",
   "version": 1,
   "target": "ACCOUNT_AND_GROUP_SECURITY.md",
+  "target_hash": "sha256:7190210b99cec2a93253cd1d4f2ac9fdbd1ce878c9cb612417bd3348ad80d7c6",
   "summary": "アカウント・端末・グループ・履歴のセキュリティ実装記録（英語）。端末承認と透明性、グループプロトコル4（チャンネルごとに継続する MLS グループ）と鍵の寿命、パスキー、履歴復旧、移行、実行時トポロジーの強制、検証と残る作業を記す。本番承認ではない。",
   "overview": {
     "types": [],

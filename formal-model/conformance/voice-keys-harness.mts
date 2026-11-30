@@ -9,7 +9,9 @@
 // join), when and whether it delivers each key message to its target, whether
 // it delivers one again, and when it tells A and B that C joined or left.
 // Wrapping and signing are symbolic and unforgeable: a wrapped key opens only
-// for its recipient device, and only the sender device signs. C is assumed to
+// for the holder of the call key it was wrapped to, in the context (sender,
+// recipient, key id) it was made for, and only a device signs for itself:
+// its key messages and the call key it shows for the call. C is assumed to
 // read every key message addressed to it, also after it left.
 //
 // Properties (checked on every state):
@@ -27,6 +29,8 @@
 //   KW  once a client's key messages settled, its frame worker holds exactly
 //       the keys the client keeps for each current sender, and none of a
 //       sender it forgot
+//   KC  a frame key is wrapped only to the call key that the recipient's
+//       device signed for its participant id in this call
 //
 // Options widen what the server and the participants can do: with
 // installSteps, B's frame worker installs each key (or, with 'c', each of C's
@@ -34,7 +38,9 @@
 // once); with insider, C also signs key messages of its own making for B
 // (three new key ids, then its first key id again, each once the call has
 // settled); with failAck, the server may fail to relay one key message (its
-// sender then sends a new key again).
+// sender then sends a new key again); with substituteCallKey, the server
+// tells A that C joined with a call key of the server's own making in the
+// place of C's (A then sends C no key, so KH is not asked of that pair).
 //
 // Two choices are left out because they cannot change what follows: which of
 // a client's pending acknowledgements comes first (they all end the waits of
@@ -44,8 +50,8 @@
 // workers > 1, worker threads replay the schedules of each search depth and
 // the main thread takes their results in the same order as a single thread.
 //
-// Input: { scenario: 'join' | 'join-leave', maxStates, duplicates, installSteps, insider, failAck, mutation, stop,
-//          progress, workers }
+// Input: { scenario: 'join' | 'join-leave', maxStates, duplicates, installSteps, insider, failAck,
+//          substituteCallKey, mutation, stop, progress, workers }
 // Output: { executions, states, transitions, depth, complete, violations }
 // With { scenario, schedule: [...] } it replays that one schedule and reports
 // the choices, violations and fingerprint of the state it reaches.
@@ -55,7 +61,7 @@ import { availableParallelism } from 'node:os';
 import { isMainThread, parentPort, Worker, workerData } from 'node:worker_threads';
 
 const { VoiceFrameKeys } = await import('../../packages/client/src/services/voice-frame-keys.ts');
-const { serializeVoiceKeyEnvelope } = await import('../../packages/shared/src/security/index.ts');
+const { serializeVoiceCallKey, serializeVoiceKeyEnvelope, serializeVoiceKeyWrapInfo } = await import('../../packages/shared/src/security/index.ts');
 
 type Name = 'a' | 'b' | 'c';
 interface Input {
@@ -66,8 +72,10 @@ interface Input {
   installSteps?: boolean | 'c';
   insider?: boolean;
   failAck?: boolean;
+  /** The server shows A a call key of its own making as C's. */
+  substituteCallKey?: boolean;
   mutation?: 'pre-fix-rotation' | 'join-sends-current-key' | 'receive-without-replay-check'
-    | 'shared-receive-queue' | 'unserialized-receive' | 'install-after-leave' | 'no-retry';
+    | 'shared-receive-queue' | 'unserialized-receive' | 'install-after-leave' | 'no-retry' | 'no-call-key-check';
   stop?: string[];
   /** Report each new search depth on stderr. */
   progress?: boolean;
@@ -80,7 +88,22 @@ interface Input {
 const input: Input = isMainThread ? JSON.parse(readFileSync(0, 'utf8')) : workerData;
 const CHANNEL = '00000000-0000-4000-8000-0000000000c1';
 const INDEX: Record<Name, number> = { a: 1, b: 2, c: 3 };
-const peer = (name: Name) => ({ participantId: `p-${name}`, userId: `u-${name}`, deviceId: `d-${name}` });
+/** The statement a device signs for the key it shows for this call. */
+const callKeyStatement = (name: Name, publicKey: string) => serializeVoiceCallKey({
+  type: 'voice-call-key', channelId: CHANNEL, participantId: `p-${name}`, deviceId: `d-${name}`, publicKey,
+});
+/** A participant as the server names it honestly: with the call key its device signed. */
+const peer = (name: Name) => ({
+  participantId: `p-${name}`,
+  userId: `u-${name}`,
+  deviceId: `d-${name}`,
+  callKey: { publicKey: `k-${name}`, signature: `sig:d-${name}:${callKeyStatement(name, `k-${name}`)}` },
+});
+/** The same participant with a key of the server's own, which only the server's device can sign. */
+const substituted = (name: Name) => ({
+  ...peer(name),
+  callKey: { publicKey: 'k-server', signature: `sig:d-server:${callKeyStatement(name, 'k-server')}` },
+});
 const nameOf = (id: string) => id.slice(2) as Name;
 
 interface Pending { label: string; resolve: (value?: unknown) => void; message?: Message }
@@ -139,10 +162,21 @@ class Client {
       },
       randomKey: () => keyBytes(this.lastKeyId),
       identities: async (deviceIds) => new Map(deviceIds.map((deviceId) => [deviceId, { userId: `u-${deviceId.slice(2)}`, identityKey: deviceId }])),
-      wrapKey: async (key, identityKey) => wrap(identityKey, keyIdOf(key)),
-      unwrapKey: async (wrapped) => {
+      // Only the device itself signs its call key (the control takes the check away).
+      verifyCallKey: async (callKey, signature, identityKey) => input.mutation === 'no-call-key-check' || (
+        identityKey === callKey.deviceId && signature === `sig:${callKey.deviceId}:${serializeVoiceCallKey(callKey)}`
+      ),
+      wrapKey: async (key, recipientCallKey, context) => {
+        const to = nameOf(context.targetParticipantId);
+        if (recipientCallKey !== `k-${to}`) {
+          world.violations.push({ property: 'KC', message: `${name} wraps key ${context.keyId} for ${to} to ${recipientCallKey}, which ${to}'s device did not sign` });
+        }
+        return wrap(recipientCallKey, keyIdOf(key), context);
+      },
+      unwrapKey: async (wrapped, context) => {
         const opened = unwrap(wrapped);
-        if (opened.recipient !== `d-${name}`) throw new Error('not for this device');
+        if (opened.recipient !== `k-${name}`) throw new Error('not for this call key');
+        if (opened.context !== contextOf(context)) throw new Error('not made for this context');
         return keyBytes(opened.keyId);
       },
       sign: (envelope) => pending('sign', `sig:${envelope.senderDeviceId}:${serializeVoiceKeyEnvelope(envelope)}`),
@@ -210,8 +244,16 @@ function keyBytes(keyId: number): Uint8Array {
   return bytes;
 }
 const keyIdOf = (key: Uint8Array) => new DataView(key.buffer, key.byteOffset).getUint32(0);
-const wrap = (recipient: string, keyId: number) => Buffer.from(JSON.stringify({ recipient, keyId }).padEnd(120, ' ')).toString('base64');
-const unwrap = (wrapped: string) => JSON.parse(Buffer.from(wrapped, 'base64').toString().trim()) as { recipient: string; keyId: number };
+type WrapContext = Parameters<typeof serializeVoiceKeyWrapInfo>[0];
+/** A short name of what a wrapped key is bound to. */
+const contextOf = (context: WrapContext) => createHash('sha256').update(serializeVoiceKeyWrapInfo(context)).digest('hex').slice(0, 16);
+/** A symbolic wrapped key of the real size (80 bytes): the call key it is for, the key and its context. */
+const wrap = (recipient: string, keyId: number, context: WrapContext) => {
+  const text = JSON.stringify({ recipient, keyId, context: contextOf(context) });
+  if (text.length > 80) throw new Error('symbolic wrapped key too long');
+  return Buffer.from(text.padEnd(80, ' ')).toString('base64');
+};
+const unwrap = (wrapped: string) => JSON.parse(Buffer.from(wrapped, 'base64').toString().trim()) as { recipient: string; keyId: number; context: string };
 
 // --- Controls: the real class with one step taken away ----------------------
 
@@ -232,10 +274,14 @@ function applyMutation(): void {
         const identity = identities.get(p.deviceId);
         const sequence = (this.outboundSequences.get(p.participantId) ?? 0) + 1;
         this.outboundSequences.set(p.participantId, sequence);
-        const envelope = {
-          type: 'voice-key', sequence, channelId: this.self.channelId, senderParticipantId: this.self.participantId,
+        if (!identity) return false;
+        const context = {
+          channelId: this.self.channelId, senderParticipantId: this.self.participantId,
           senderDeviceId: this.self.deviceId, targetParticipantId: p.participantId, targetDeviceId: p.deviceId, keyId,
-          wrappedKey: await this.deps.wrapKey(key, identity.identityKey),
+        };
+        const envelope = {
+          type: 'voice-key', sequence, ...context,
+          wrappedKey: await this.deps.wrapKey(key, p.callKey.publicKey, context),
         };
         if (this.closed || !this.participants.has(p.participantId)) return false;
         return this.deps.send(envelope, await this.deps.sign(envelope));
@@ -305,7 +351,7 @@ function applyMutation(): void {
       this.inbound.set(sender.participantId, state);
       let key: Uint8Array;
       try {
-        key = await this.deps.unwrapKey(envelope.wrappedKey);
+        key = await this.deps.unwrapKey(envelope.wrappedKey, envelope);
       } catch {
         return false;
       }
@@ -341,7 +387,7 @@ function applyMutation(): void {
       if (this.keyOwners.has(envelope.keyId)) return false;
       let key: Uint8Array;
       try {
-        key = await this.deps.unwrapKey(envelope.wrappedKey);
+        key = await this.deps.unwrapKey(envelope.wrappedKey, envelope);
       } catch {
         return false;
       }
@@ -361,6 +407,8 @@ function applyMutation(): void {
   } else if (input.mutation === 'no-retry') {
     // Before d3319e3: a key that did not reach everyone was not sent again.
     prototype.retryLater = function retryLater() {};
+  } else if (input.mutation === 'no-call-key-check') {
+    // The signature of a participant's call key is not checked (see verifyCallKey above).
   } else if (input.mutation) {
     throw new Error(`unknown mutation ${input.mutation}`);
   }
@@ -457,10 +505,11 @@ async function apply(world: World, choice: string): Promise<void> {
     const keys = world.clients.get('c')!.keys as any;
     const sequence = (keys.outboundSequences.get('p-b') ?? 0) + 1;
     keys.outboundSequences.set('p-b', sequence);
-    const envelope = {
-      type: 'voice-key', sequence, channelId: CHANNEL, senderParticipantId: 'p-c', senderDeviceId: 'd-c',
-      targetParticipantId: 'p-b', targetDeviceId: 'd-b', keyId, wrappedKey: wrap('d-b', keyId),
+    const context = {
+      channelId: CHANNEL, senderParticipantId: 'p-c', senderDeviceId: 'd-c',
+      targetParticipantId: 'p-b', targetDeviceId: 'd-b', keyId,
     };
+    const envelope = { type: 'voice-key', sequence, ...context, wrappedKey: wrap('k-b', keyId, context) };
     if (!world.keys.has(keyId)) world.keys.set(keyId, { creator: 'c', knewJoin: true });
     world.forged += 1;
     world.messages.push({ label: `c!b#${sequence}`, from: 'c', to: 'b', keyId, envelope,
@@ -482,7 +531,9 @@ async function apply(world: World, choice: string): Promise<void> {
     if (choice.endsWith('joined')) {
       world.notified.add(`join ${name}`);
       client.knowsJoin = true;
-      void client.keys.participantJoined(others(name, world).map(peer)).catch(() => undefined);
+      // With substituteCallKey the server shows A its own key in the place of C's.
+      const shown = (other: Name) => (input.substituteCallKey && name === 'a' && other === 'c' ? substituted(other) : peer(other));
+      void client.keys.participantJoined(others(name, world).map(shown)).catch(() => undefined);
     } else {
       world.notified.add(`leave ${name}`);
       client.knowsLeave = true;
@@ -511,6 +562,8 @@ function check(world: World): Violation[] {
         continue;
       }
       for (const receiver of current) {
+        // A was shown the server's key as C's: it rightly sends C no key.
+        if (input.substituteCallKey && sender === 'a' && receiver === 'c') continue;
         if (receiver !== sender && !(world.clients.get(receiver)!.received.get(sender) ?? []).includes(keyId)) {
           out.push({ property: 'KH', message: `${receiver} lacks ${sender}'s current key ${keyId}` });
         }

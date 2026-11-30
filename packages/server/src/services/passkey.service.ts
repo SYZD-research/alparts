@@ -21,6 +21,7 @@ import {
 import { config } from '../config/index.js';
 import { auditedTransaction } from '../middleware/audit.js';
 import { hashSessionToken } from '../security/session.js';
+import { PASSKEY_ALGORITHMS } from '../security/passkey-algorithms.js';
 import {
   establishSession,
   verifyCurrentPasswordSnapshot,
@@ -171,7 +172,7 @@ export async function registrationOptions(userId: string, sessionId: string, aut
     userID: new TextEncoder().encode(user.id),
     userDisplayName: user.displayName,
     attestationType: 'none',
-    supportedAlgorithmIDs: [-7, -257, -8],
+    supportedAlgorithmIDs: [...PASSKEY_ALGORITHMS],
     authenticatorSelection: {
       residentKey: 'required',
       userVerification: 'required',
@@ -212,6 +213,8 @@ export async function finishRegistration(
     expectedOrigin: config.webauthn.origins,
     expectedRPID: config.webauthn.rpId,
     requireUserVerification: true,
+    // Only what was offered: without this the library also accepts RS256.
+    supportedAlgorithmIDs: [...PASSKEY_ALGORITHMS],
   }).catch(() => {
     throw new Error('AUTHENTICATION_FAILED');
   });

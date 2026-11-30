@@ -2,10 +2,133 @@
   "format": "dirdoc/pfd",
   "version": 1,
   "target": "message-unverified.test.ts",
+  "target_hash": "sha256:c190d16f2dbc356b38f03f6596ed13ec3abfc3bcab6284f9cf27c3dd1799709a",
   "summary": "サーバーが作った種別のイベントや署名のないイベントを表示しないこと、検証に失敗したメッセージの引用・編集を信用しないことを検証する",
   "overview": {
     "types": [],
     "functions": [],
-    "variables": []
+    "variables": [],
+    "undocumented": [
+      {
+        "id": "keys",
+        "kind": "variable",
+        "line": 6,
+        "signature": "const keys = vi.hoisted(() => ({ channel: null as CryptoKey | null }))"
+      },
+      {
+        "id": "KEY_VERSION",
+        "kind": "variable",
+        "line": 24,
+        "signature": "const KEY_VERSION = 7"
+      },
+      {
+        "id": "textChannel",
+        "kind": "variable",
+        "line": 25,
+        "signature": "const textChannel = 'channel-text'"
+      },
+      {
+        "id": "forumChannel",
+        "kind": "variable",
+        "line": 26,
+        "signature": "const forumChannel = 'channel-forum'"
+      },
+      {
+        "id": "alice",
+        "kind": "variable",
+        "line": 27,
+        "signature": "const alice = {...}"
+      },
+      {
+        "id": "bob",
+        "kind": "variable",
+        "line": 28,
+        "signature": "const bob = { id: 'user-bob', deviceId: 'device-bob', name: 'Bob' }"
+      },
+      {
+        "id": "Person",
+        "kind": "type",
+        "line": 29,
+        "signature": "type Person = typeof alice"
+      },
+      {
+        "id": "Identity",
+        "kind": "type",
+        "line": 30,
+        "signature": "type Identity = { privateKey: CryptoKey; identityKey: string }"
+      },
+      {
+        "id": "identities",
+        "kind": "variable",
+        "line": 32,
+        "signature": "const identities = new Map<string"
+      },
+      {
+        "id": "newIdentity",
+        "kind": "function",
+        "line": 34,
+        "signature": "async function newIdentity(): Promise<Identity>"
+      },
+      {
+        "id": "base64",
+        "kind": "function",
+        "line": 43,
+        "signature": "const base64 = (bytes: ArrayBuffer) => ..."
+      },
+      {
+        "id": "Unsigned",
+        "kind": "type",
+        "line": 45,
+        "signature": "type Unsigned = ..."
+      },
+      {
+        "id": "signedEvent",
+        "kind": "function",
+        "line": 48,
+        "signature": "async function signedEvent(person: Person, id: string, createdAt: string, content: string, unsigned: Unsigned): Promise<Message>"
+      },
+      {
+        "id": "pairOf",
+        "kind": "function",
+        "line": 88,
+        "signature": "const pairOf = (event: Message) => ..."
+      },
+      {
+        "id": "madeUp",
+        "kind": "function",
+        "line": 91,
+        "signature": "function madeUp(type: string, overrides: Partial<Message> = {}): Message"
+      },
+      {
+        "id": "store",
+        "kind": "function",
+        "line": 114,
+        "signature": "const store = () => ..."
+      },
+      {
+        "id": "eventIds",
+        "kind": "function",
+        "line": 115,
+        "signature": "const eventIds = (channelId: string) => ..."
+      },
+      {
+        "id": "shown",
+        "kind": "function",
+        "line": 116,
+        "signature": "const shown = (channelId: string) => ..."
+      },
+      {
+        "id": "shownMessage",
+        "kind": "function",
+        "line": 117,
+        "signature": "const shownMessage = (channelId: string, id: string) => ..."
+      },
+      {
+        "id": "load",
+        "kind": "function",
+        "line": 119,
+        "signature": "async function load(channelId: string, events: Message[])"
+      }
+    ]
   }
 }

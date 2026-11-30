@@ -2,10 +2,25 @@
   "format": "dirdoc/pfd",
   "version": 1,
   "target": "voice-signal-model.test.ts",
-  "summary": "通話シグナリングの署名表現の安定性、リプレイ状態の上限、参加・ICE 設定・在室スナップショットの検証を確認する",
+  "target_hash": "sha256:495508ed967d47db13422f4a4f90a87e0ca6b2167020dd9e2235c7f324a5770d",
+  "summary": "通話シグナリングの署名表現の安定性、リプレイ状態の上限、参加・ICE 設定・在室スナップショットの検証、通話用の鍵を受け付ける場所（メディアサーバー経由の通話の参加者だけ）、通話用の鍵・フレーム鍵・HPKE の info の署名対象の固定、中継されたフレーム鍵の大きさ（80 バイトだけ）を確認する",
   "overview": {
     "types": [],
     "functions": [],
-    "variables": []
+    "variables": [],
+    "undocumented": [
+      {
+        "id": "envelope",
+        "kind": "variable",
+        "line": 20,
+        "signature": "const envelope = {...}"
+      },
+      {
+        "id": "participant",
+        "kind": "function",
+        "line": 160,
+        "signature": "function participant(participantId: string)"
+      }
+    ]
   }
 }

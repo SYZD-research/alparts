@@ -16,7 +16,10 @@ Written from the implementation at commit ce09b19:
        (conformance/voice-keys-harness.mts). Since 2026-10-26 also: B's frame
        worker installing keys in the server's time (several key messages
        handled at once), C signing key messages of its own, and one relay
-       the server fails (KT, KW).
+       the server fails (KT, KW). Since 2026-11-30 also: frame keys are
+       wrapped to the key each participant shows for the call, signed by its
+       device, and the server showing a key of its own in a participant's
+       place (KC).
   M8c  who can obtain call audio: P2P (signed SDP, DTLS-SRTP between the
        endpoints, TURN relays ciphertext) versus the SFU (DTLS ends at the
        server; frames are encrypted end to end above it).
@@ -27,6 +30,10 @@ harness uses four), and every frame is encrypted by the sender (M8k, M8c).
 Updated 2026-10-26: a revocation can take CONNECT_VOICE alone (the member
 still sees the channel); the routes then leave the channel's rooms for the
 key recipients who stopped being so (lostCallUserIds, 31aeda9), VP8.
+Updated 2026-11-30 for voice key protocol 2 (ADR 0016): a frame key is no
+longer wrapped to an RSA key of the recipient's device bundle but, with
+HPKE, to an X25519 key the recipient makes for the call and its device
+signs (M8k KC, M8c VE2-later).
 The real-media check is conformance/voice-sfu-e2e.mts (mediasoup, Chromium).
 
 Common assumptions: one Node.js process, so a synchronous run between two
@@ -144,6 +151,9 @@ def _step(s: S, i: int, v: Variant):
     """One run of a handler between two awaits. Threads: (kind, channel, pc, a, b)."""
     kind, c, pc, a, b = s.threads[i]
     if kind == 'J':                                  # voice:join (P2P), a = result/previous entry, b = read
+        # In a call through the media server the handler first checks the call key's signature
+        # (one await that reads the device row and changes nothing modelled here, before pc 0):
+        # the same as the request starting later, which every interleaving already covers.
         if pc == 0:                                  # authorizeSocketChannel (no lock)
             if c not in s.auth:
                 return 'join preflight denied', _set_thread(s, i, None)
@@ -514,6 +524,8 @@ M8K_RUNS = [
     ('C joins and signs keys of its own', dict(scenario='join', insider=True)),
     # The server fails to relay one key message; its sender sends a new key again.
     ('C joins, one relay fails', dict(scenario='join', failAck=True)),
+    # 2026-11-30: the server tells A that C joined with a call key of the server's own making.
+    ('C joins, the server shows A a call key of its own as C\'s', dict(scenario='join', substituteCallKey=True)),
 ]
 M8K_PROPERTIES = [
     ('KJ', 'a participant who joins receives only keys made after the others knew it joined (no earlier audio)'),
@@ -526,6 +538,8 @@ M8K_PROPERTIES = [
            'the receiver\'s own rotation'),
     ('KW', 'once a participant\'s key messages settled, its frame worker holds exactly the keys it keeps for each '
            'current sender, and none of a sender it forgot'),
+    ('KC', 'a frame key is wrapped only to the call key that the recipient\'s device signed for its participant id '
+           'in this call'),
 ]
 M8K_CONTROLS = [
     ('KL-ctl', 'before the fix: a key that reached someone who left while it was signed was still sent and used',
@@ -542,6 +556,9 @@ M8K_CONTROLS = [
                      'replay window)', 'KR', 'unserialized-receive', 'C joins and signs keys of its own'),
     ('KH-retry-ctl', 'before d3319e3: a key the server failed to relay was not sent again, so a participant lacked it',
      'KH', 'no-retry', 'C joins, one relay fails'),
+    ('KC-ctl', 'without the check of the signature on a call key, a key the server shows in a participant\'s place '
+               'is sent the frame key', 'KC', 'no-call-key-check',
+     'C joins, the server shows A a call key of its own as C\'s'),
 ]
 
 
@@ -578,7 +595,7 @@ def run_m8k() -> None:
 # M8c: who can obtain call audio
 # ---------------------------------------------------------------------------
 
-def audio_readers(mode: str, capability: str, frame_encryption: bool = True) -> set[str]:
+def audio_readers(mode: str, capability: str, frame_encryption: bool = True, call_keys: bool = True) -> set[str]:
     """Parties that can read A's audio to B.
 
     P2P: A and B run DTLS-SRTP with each other. Each accepts the peer's DTLS
@@ -587,23 +604,31 @@ def audio_readers(mode: str, capability: str, frame_encryption: bool = True) -> 
     (voice.store.ts processIncomingSignal). TURN relays SRTP packets.
     SFU: DTLS-SRTP ends at the server's WebRtcTransport, so the SFU reads
     every RTP payload. Each payload is a frame encrypted by the sender's frame
-    transform (voice-frame-transform.ts, SFrame) under the sender's call key,
-    which reaches each participant wrapped for its device key and signed by
-    the sender's device key, both as the directory names them
-    (voice-frame-keys.ts, conformance/voice-keys-harness.mts for M8k).
+    transform (voice-frame-transform.ts, SFrame) under the sender's frame key,
+    which reaches each participant wrapped (HPKE) for the key that participant
+    shows for the call and signed by the sender's device key; the call key is
+    an X25519 key made at joining, kept in memory only, and signed by its
+    participant's device key. Device keys are as the directory names them
+    (voice-frame-keys.ts, voice-call-key.ts, conformance/voice-keys-harness.mts
+    for M8k).
     Capabilities: 'relay' runs the SFU and relays signaling and key messages,
     'turn' operates the TURN relay, 'directory' serves a false device
     directory, 'members' tells participants that a device of its own is in
-    the call.
+    the call, 'device-later' kept everything the server relayed of a call and
+    obtains, after the call, what B's device stores.
+    call_keys=False is key protocol 1: frame keys wrapped to an RSA key of the
+    recipient's device bundle, whose private half the device stores.
     """
     readers = {'A', 'B'}
     if capability == 'directory':
-        readers.add('server')               # a substituted device key signs SDP / unwraps a frame key
+        readers.add('server')               # a substituted device key signs SDP, or a call key that unwraps a frame key
     if mode == 'sfu':
         if not frame_encryption:
             readers.add('server')           # the SFU terminates DTLS-SRTP
         if capability == 'members':
             readers.add('server')           # its device is a participant: every key is sent to it
+        if capability == 'device-later' and not call_keys:
+            readers.add('server')           # the stored device key opens the recorded key messages
     return readers
 
 
@@ -625,7 +650,15 @@ def run_m8c() -> None:
     record('M8', 'VE2-directory', 'SFU calls: a server that serves a false device directory can obtain a frame key '
                                   '(as VE1-directory)', 'LIMIT',
            'server' in audio_readers('sfu', 'directory'),
-           'frame keys are wrapped for, and signed by, device keys as the directory the server serves names them')
+           'frame keys are wrapped for call keys that device keys sign, and signed by device keys, as the directory '
+           'the server serves names them')
+    record('M8', 'VE2-later', 'SFU calls: a server that kept a call\'s frames and key messages cannot read them '
+                              'with what a participant\'s device stores afterwards', 'HOLDS',
+           'server' in audio_readers('sfu', 'device-later'),
+           'the private half of a call key is not exportable and never stored (voice-call-key.ts); M8k KC')
+    record('M8', 'VE2-later-ctl', 'SFU calls under key protocol 1 (frame keys wrapped to the device\'s stored RSA '
+                                  'key): the stored key opens the kept key messages', 'CONTROL',
+           'server' in audio_readers('sfu', 'device-later', call_keys=False))
     record('M8', 'VE2-members', 'SFU calls: the server decides who is in a call, so a device it adds receives the '
                                 'frame keys', 'LIMIT',
            'server' in audio_readers('sfu', 'members'),

@@ -2,78 +2,186 @@
   "format": "dirdoc/pfd",
   "version": 1,
   "target": "voice-signal-model.ts",
+  "target_hash": "sha256:dc0c1fc9a576ce0bb9d159b327c6c4ceda015a12d3f8454a906721fcd7305718",
   "summary": "通話シグナリング（SDP/ICE）エンベロープの構築と、サーバー応答の厳密な形式検証",
   "overview": {
     "types": [
       {
         "id": "IncomingVoiceSignal",
         "name": "IncomingVoiceSignal",
-        "summary": "受信した envelope と signature"
+        "summary": "受信した envelope と signature",
+        "line": 15,
+        "signature": "export interface IncomingVoiceSignal { ... }"
       },
       {
         "id": "VoiceJoinResult",
         "name": "VoiceJoinResult",
-        "summary": "通話参加の応答。media が sfu ならメディアサーバー経由"
+        "summary": "通話参加の応答。media が sfu ならメディアサーバー経由",
+        "line": 20,
+        "signature": "export interface VoiceJoinResult { ... }"
       },
       {
         "id": "VoiceWatchResult",
         "name": "VoiceWatchResult",
-        "summary": "チャンネル在室状況の監視応答"
+        "summary": "チャンネル在室状況の監視応答",
+        "line": 30,
+        "signature": "export interface VoiceWatchResult { ... }"
       },
       {
         "id": "VoiceSignalSequenceTracker",
         "name": "VoiceSignalSequenceTracker",
-        "summary": "参加者ごとの最大 sequence を記録し、古い・重複したシグナルを拒否する"
+        "summary": "参加者ごとの最大 sequence を記録し、古い・重複したシグナルを拒否する",
+        "line": 35,
+        "signature": "export class VoiceSignalSequenceTracker { ... }"
       }
     ],
     "functions": [
       {
         "id": "buildVoiceDescriptionEnvelope",
         "name": "buildVoiceDescriptionEnvelope()",
-        "summary": "offer/answer の SDP を署名対象の envelope にする"
+        "summary": "offer/answer の SDP を署名対象の envelope にする",
+        "line": 62,
+        "signature": "export function buildVoiceDescriptionEnvelope(input: { signalId: string; sequence: number; channelId: string; senderParticipantId: string; senderDeviceId: string; targetParticipantId: string; description: RTCSessionDescriptionInit; }): Sign ..."
       },
       {
         "id": "buildVoiceIceEnvelope",
         "name": "buildVoiceIceEnvelope()",
-        "summary": "ICE candidate を署名対象の envelope にする"
+        "summary": "ICE candidate を署名対象の envelope にする",
+        "line": 96,
+        "signature": "export function buildVoiceIceEnvelope(input: { signalId: string; sequence: number; channelId: string; senderParticipantId: string; senderDeviceId: string; targetParticipantId: string; candidate: RTCIceCandidate; }): SignedVoiceSignalEnvelop ..."
       },
       {
         "id": "parseIncomingVoiceSignal",
         "name": "parseIncomingVoiceSignal()",
-        "summary": "受信シグナルを検証して返す。不正なら null"
+        "summary": "受信シグナルを検証して返す。不正なら null",
+        "line": 126,
+        "signature": "export function parseIncomingVoiceSignal(value: unknown): IncomingVoiceSignal | null"
       },
       {
         "id": "parseVoiceParticipant",
         "name": "parseVoiceParticipant()",
-        "summary": "参加者オブジェクトを検証する"
+        "summary": "参加者オブジェクトを検証する",
+        "line": 152,
+        "signature": "export function parseVoiceParticipant(value: unknown): VoiceParticipant | null"
       },
       {
         "id": "parseVoiceJoinResult",
         "name": "parseVoiceJoinResult()",
-        "summary": "参加応答を検証する"
+        "summary": "参加応答を検証する。参加者の通話用の鍵は media が sfu のときだけ受け付け、自分自身（self）には付かない",
+        "line": 173,
+        "signature": "export function parseVoiceJoinResult(value: unknown): VoiceJoinResult | null"
       },
       {
         "id": "parseVoiceChannelPresence",
         "name": "parseVoiceChannelPresence()",
-        "summary": "チャンネル在室情報を検証する"
+        "summary": "チャンネル在室情報を検証する",
+        "line": 196,
+        "signature": "export function parseVoiceChannelPresence(value: unknown): VoiceChannelPresence | null"
       },
       {
         "id": "parseVoiceWatchResult",
         "name": "parseVoiceWatchResult()",
-        "summary": "監視応答を検証する"
+        "summary": "監視応答を検証する",
+        "line": 207,
+        "signature": "export function parseVoiceWatchResult(value: unknown): VoiceWatchResult | null"
       },
       {
         "id": "normalizeVoiceIceServers",
         "name": "normalizeVoiceIceServers()",
-        "summary": "ICE サーバー一覧を検証・正規化する。不正なら null"
+        "summary": "ICE サーバー一覧を検証・正規化する。不正なら null",
+        "line": 217,
+        "signature": "export function normalizeVoiceIceServers(value: unknown): VoiceIceServer[] | null"
       },
       {
         "id": "isExactObject",
         "name": "isExactObject()",
-        "summary": "指定したキー集合と過不足なく一致するオブジェクトか判定する"
+        "summary": "指定したキー集合と過不足なく一致するオブジェクトか判定する",
+        "line": 286,
+        "signature": "export function isExactObject(value: unknown, keys: string[]): value is Record<string, unknown>"
+      },
+      {
+        "id": "parseVoiceCallParticipant",
+        "name": "parseVoiceCallParticipant()",
+        "summary": "メディアサーバー経由の通話の参加者を検証する。通話用の鍵 callKey（32 バイトの公開鍵と署名の形）が付いていてもよい",
+        "line": 138,
+        "signature": "export function parseVoiceCallParticipant(value: unknown): VoiceParticipant | null"
       }
     ],
-    "variables": []
+    "variables": [],
+    "undocumented": [
+      {
+        "id": "UUID",
+        "kind": "variable",
+        "line": 9,
+        "signature": "const UUID = ..."
+      },
+      {
+        "id": "PARTICIPANT_ID",
+        "kind": "variable",
+        "line": 10,
+        "signature": "const PARTICIPANT_ID = /^[A-Za-z0-9_-]{1,128}$/"
+      },
+      {
+        "id": "SIGNATURE",
+        "kind": "variable",
+        "line": 11,
+        "signature": "const SIGNATURE = /^[A-Za-z0-9+/]{86}==$/"
+      },
+      {
+        "id": "CALL_PUBLIC_KEY",
+        "kind": "variable",
+        "line": 13,
+        "signature": "const CALL_PUBLIC_KEY = /^[A-Za-z0-9+/]{43}=$/"
+      },
+      {
+        "id": "VoiceSignalSequenceTracker.constructor",
+        "kind": "function",
+        "line": 38,
+        "signature": "constructor(private readonly participantLimit = 8)"
+      },
+      {
+        "id": "VoiceSignalSequenceTracker.accept",
+        "kind": "function",
+        "line": 44,
+        "signature": "accept(participantId: string, sequence: number): boolean"
+      },
+      {
+        "id": "VoiceSignalSequenceTracker.remove",
+        "kind": "function",
+        "line": 53,
+        "signature": "remove(participantId: string): void"
+      },
+      {
+        "id": "VoiceSignalSequenceTracker.clear",
+        "kind": "function",
+        "line": 57,
+        "signature": "clear(): void"
+      },
+      {
+        "id": "parseVoiceEnvelope",
+        "kind": "function",
+        "line": 248,
+        "signature": "function parseVoiceEnvelope(value: unknown): SignedVoiceSignalEnvelope | null"
+      },
+      {
+        "id": "isSignalSequence",
+        "kind": "function",
+        "line": 282,
+        "signature": "function isSignalSequence(value: unknown): value is number"
+      },
+      {
+        "id": "isNullableBoundedText",
+        "kind": "function",
+        "line": 293,
+        "signature": "function isNullableBoundedText(value: unknown): value is string | null"
+      },
+      {
+        "id": "isBoundedCredential",
+        "kind": "function",
+        "line": 297,
+        "signature": "function isBoundedCredential(value: unknown): value is string"
+      }
+    ]
   },
   "types": [
     {
@@ -122,7 +230,7 @@
     {
       "id": "parseVoiceJoinResult",
       "name": "parseVoiceJoinResult()",
-      "summary": "参加応答を検証する"
+      "summary": "参加応答を検証する。参加者の通話用の鍵は media が sfu のときだけ受け付け、自分自身（self）には付かない"
     },
     {
       "id": "parseVoiceChannelPresence",
@@ -143,6 +251,12 @@
       "id": "isExactObject",
       "name": "isExactObject()",
       "summary": "指定したキー集合と過不足なく一致するオブジェクトか判定する"
+    },
+    {
+      "id": "parseVoiceCallParticipant",
+      "name": "parseVoiceCallParticipant()",
+      "summary": "メディアサーバー経由の通話の参加者を検証する。通話用の鍵 callKey（32 バイトの公開鍵と署名の形）が付いていてもよい",
+      "document": "署名そのものは、フレーム鍵を送るときに [[/packages/client/src/services/voice-frame-keys.ts#VoiceFrameKeys]] が確かめる。在席の通知と状態の更新には [[#parseVoiceParticipant]] を使い、こちらは callKey を持つ参加者を拒否する。"
     }
   ]
 }

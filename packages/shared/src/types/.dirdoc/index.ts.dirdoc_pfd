@@ -2,77 +2,370 @@
   "format": "dirdoc/pfd",
   "version": 1,
   "target": "index.ts",
+  "target_hash": "sha256:b1983620e1c6156e9540b73e7d0aa8236a3ec5fc3a8857f1b84ef26f908505e0",
   "summary": "API と WebSocket で共有するデータ型。ユーザー、端末、ワークスペース、チャンネル、メッセージ、フォーラム、添付、チャンネル鍵、既読、プロフィール、WebSocket イベント",
   "overview": {
     "types": [
       {
         "id": "Message",
         "name": "Message",
-        "summary": "復号後の本文を持つメッセージイベント。type は message / edit / delete。署名・参照束縛・v6 の順序情報・リアクション・添付を含む"
+        "summary": "復号後の本文を持つメッセージイベント。type は message / edit / delete。署名・参照束縛・v6 の順序情報・リアクション・添付を含む",
+        "line": 143,
+        "signature": "export interface Message { ... }"
       },
       {
         "id": "MessageCreateRequest",
         "name": "MessageCreateRequest",
-        "summary": "メッセージ送信リクエスト。暗号文、ナンス、端末、鍵版、署名、idempotencyKey を含む"
+        "summary": "メッセージ送信リクエスト。暗号文、ナンス、端末、鍵版、署名、idempotencyKey を含む",
+        "line": 188,
+        "signature": "export interface MessageCreateRequest { ... }"
       },
       {
         "id": "Attachment",
         "name": "Attachment",
-        "summary": "暗号化された添付のメタデータ。cryptoManifest にチャンク分割、ナンス方式、AAD 形式を持つ"
+        "summary": "暗号化された添付のメタデータ。cryptoManifest にチャンク分割、ナンス方式、AAD 形式を持つ",
+        "line": 280,
+        "signature": "export interface Attachment { ... }"
       },
       {
         "id": "User",
         "name": "User",
-        "summary": "ユーザー。PublicUser は email を除いた公開部分で、メッセージのペイロードに埋め込める"
+        "summary": "ユーザー。PublicUser は email を除いた公開部分で、メッセージのペイロードに埋め込める",
+        "line": 3,
+        "signature": "export interface User { ... }"
       },
       {
         "id": "Device",
         "name": "Device",
-        "summary": "ユーザーの端末。identityKey は暗号化用と署名用の鍵を束ねたバージョン付き JSON"
+        "summary": "ユーザーの端末。identityKey は端末の公開鍵を束ねた版付き JSON（版 2 は署名鍵だけ、版 1 は RSA の暗号化鍵も持つ）",
+        "line": 37,
+        "signature": "export interface Device { ... }"
       },
       {
         "id": "Workspace",
         "name": "Workspace",
-        "summary": "ワークスペース。WorkspaceMember、Role、Category も同居"
+        "summary": "ワークスペース。WorkspaceMember、Role、Category も同居",
+        "line": 56,
+        "signature": "export interface Workspace { ... }"
       },
       {
         "id": "Channel",
         "name": "Channel",
-        "summary": "チャンネル。type は text / dm / announcement / voice / forum"
+        "summary": "チャンネル。type は text / dm / announcement / voice / forum",
+        "line": 109,
+        "signature": "export interface Channel { ... }"
       },
       {
         "id": "ChannelKey",
         "name": "ChannelKey",
-        "summary": "端末向けに暗号化されたチャンネル鍵と、配布端末の署名・鍵コミットメント"
+        "summary": "端末向けに暗号化されたチャンネル鍵と、配布端末の署名・鍵コミットメント",
+        "line": 318,
+        "signature": "export interface ChannelKey { ... }"
       },
       {
         "id": "ForumPostState",
         "name": "ForumPostState",
-        "summary": "フォーラム投稿のサーバー管理状態。ForumPostSummary、ForumTag、ForumViewerCapabilities と関連 WebSocket 型も同居"
+        "summary": "フォーラム投稿のサーバー管理状態。ForumPostSummary、ForumTag、ForumViewerCapabilities と関連 WebSocket 型も同居",
+        "line": 216,
+        "signature": "export interface ForumPostState { ... }"
       },
       {
         "id": "ChannelPreference",
         "name": "ChannelPreference",
-        "summary": "チャンネルごとの個人設定（お気に入り、ミュート、非表示、通知レベル）。ChannelReadState は既読情報を加える"
+        "summary": "チャンネルごとの個人設定（お気に入り、ミュート、非表示、通知レベル）。ChannelReadState は既読情報を加える",
+        "line": 352,
+        "signature": "export interface ChannelPreference { ... }"
       },
       {
         "id": "MemberProfile",
         "name": "MemberProfile",
-        "summary": "メンバーのプロフィール表示用データ。OwnProfile と ProfileFlagEntry は警告表示と異議申し立て用"
+        "summary": "メンバーのプロフィール表示用データ。OwnProfile と ProfileFlagEntry は警告表示と異議申し立て用",
+        "line": 456,
+        "signature": "export interface MemberProfile { ... }"
       },
       {
         "id": "WsAttentionNotification",
         "name": "WsAttentionNotification",
-        "summary": "リアルタイム通知。本文などの内容は含まない。kind は mention / reply / channel-restarted / profile-appeal"
+        "summary": "リアルタイム通知。本文などの内容は含まない。kind は mention / reply / channel-restarted / profile-appeal",
+        "line": 442,
+        "signature": "export interface WsAttentionNotification { ... }"
       },
       {
         "id": "PaginatedResponse",
         "name": "PaginatedResponse",
-        "summary": "ページ分割された応答（data, hasMore, cursor）。ApiError は error / message / statusCode"
+        "summary": "ページ分割された応答（data, hasMore, cursor）。ApiError は error / message / statusCode",
+        "line": 492,
+        "signature": "export interface PaginatedResponse<T> { ... }"
       }
     ],
     "functions": [],
-    "variables": []
+    "variables": [],
+    "undocumented": [
+      {
+        "id": "PublicUser",
+        "kind": "type",
+        "line": 13,
+        "signature": "export type PublicUser = Omit<User, 'email'>"
+      },
+      {
+        "id": "UserStatusType",
+        "kind": "type",
+        "line": 15,
+        "signature": "export type UserStatusType = 'online' | 'idle' | 'dnd' | 'offline'"
+      },
+      {
+        "id": "LoginRequest",
+        "kind": "type",
+        "line": 19,
+        "signature": "export interface LoginRequest { ... }"
+      },
+      {
+        "id": "RegisterRequest",
+        "kind": "type",
+        "line": 24,
+        "signature": "export interface RegisterRequest { ... }"
+      },
+      {
+        "id": "AuthResponse",
+        "kind": "type",
+        "line": 31,
+        "signature": "export interface AuthResponse { ... }"
+      },
+      {
+        "id": "DeviceRegisterRequest",
+        "kind": "type",
+        "line": 49,
+        "signature": "export interface DeviceRegisterRequest { ... }"
+      },
+      {
+        "id": "WorkspaceCreateRequest",
+        "kind": "type",
+        "line": 64,
+        "signature": "export interface WorkspaceCreateRequest { ... }"
+      },
+      {
+        "id": "WorkspaceMember",
+        "kind": "type",
+        "line": 69,
+        "signature": "export interface WorkspaceMember { ... }"
+      },
+      {
+        "id": "Role",
+        "kind": "type",
+        "line": 82,
+        "signature": "export interface Role { ... }"
+      },
+      {
+        "id": "Category",
+        "kind": "type",
+        "line": 92,
+        "signature": "export interface Category { ... }"
+      },
+      {
+        "id": "CategoryCreateRequest",
+        "kind": "type",
+        "line": 100,
+        "signature": "export interface CategoryCreateRequest { ... }"
+      },
+      {
+        "id": "ChannelKind",
+        "kind": "type",
+        "line": 107,
+        "signature": "export type ChannelKind = 'text' | 'dm' | 'announcement' | 'voice' | 'forum'"
+      },
+      {
+        "id": "ChannelCreateRequest",
+        "kind": "type",
+        "line": 124,
+        "signature": "export interface ChannelCreateRequest { ... }"
+      },
+      {
+        "id": "ChannelUpdateRequest",
+        "kind": "type",
+        "line": 133,
+        "signature": "export interface ChannelUpdateRequest { ... }"
+      },
+      {
+        "id": "MessageUpdateRequest",
+        "kind": "type",
+        "line": 201,
+        "signature": "export interface MessageUpdateRequest { ... }"
+      },
+      {
+        "id": "ForumTag",
+        "kind": "type",
+        "line": 209,
+        "signature": "export interface ForumTag { ... }"
+      },
+      {
+        "id": "ForumPostSummary",
+        "kind": "type",
+        "line": 235,
+        "signature": "export interface ForumPostSummary { ... }"
+      },
+      {
+        "id": "ForumViewerCapabilities",
+        "kind": "type",
+        "line": 242,
+        "signature": "export interface ForumViewerCapabilities { ... }"
+      },
+      {
+        "id": "WsForumPostUpdated",
+        "kind": "type",
+        "line": 251,
+        "signature": "export interface WsForumPostUpdated { ... }"
+      },
+      {
+        "id": "WsForumPostRemoved",
+        "kind": "type",
+        "line": 256,
+        "signature": "export interface WsForumPostRemoved { ... }"
+      },
+      {
+        "id": "WsForumTagsUpdated",
+        "kind": "type",
+        "line": 261,
+        "signature": "export interface WsForumTagsUpdated { ... }"
+      },
+      {
+        "id": "Reaction",
+        "kind": "type",
+        "line": 268,
+        "signature": "export interface Reaction { ... }"
+      },
+      {
+        "id": "ReactionRequest",
+        "kind": "type",
+        "line": 274,
+        "signature": "export interface ReactionRequest { ... }"
+      },
+      {
+        "id": "ChannelKeyDistributeRequest",
+        "kind": "type",
+        "line": 330,
+        "signature": "export interface ChannelKeyDistributeRequest { ... }"
+      },
+      {
+        "id": "ReadPosition",
+        "kind": "type",
+        "line": 343,
+        "signature": "export interface ReadPosition { ... }"
+      },
+      {
+        "id": "NotificationLevel",
+        "kind": "type",
+        "line": 350,
+        "signature": "export type NotificationLevel = 'all' | 'mentions' | 'none'"
+      },
+      {
+        "id": "ChannelReadState",
+        "kind": "type",
+        "line": 361,
+        "signature": "export interface ChannelReadState extends ChannelPreference { ... }"
+      },
+      {
+        "id": "MessageBookmark",
+        "kind": "type",
+        "line": 367,
+        "signature": "export interface MessageBookmark { ... }"
+      },
+      {
+        "id": "DmConversation",
+        "kind": "type",
+        "line": 375,
+        "signature": "export interface DmConversation { ... }"
+      },
+      {
+        "id": "AuditLog",
+        "kind": "type",
+        "line": 383,
+        "signature": "export interface AuditLog { ... }"
+      },
+      {
+        "id": "WsMessageNew",
+        "kind": "type",
+        "line": 395,
+        "signature": "export interface WsMessageNew { ... }"
+      },
+      {
+        "id": "WsMessageEdited",
+        "kind": "type",
+        "line": 399,
+        "signature": "export interface WsMessageEdited { ... }"
+      },
+      {
+        "id": "WsMessageDeleted",
+        "kind": "type",
+        "line": 403,
+        "signature": "export interface WsMessageDeleted { ... }"
+      },
+      {
+        "id": "WsTypingUpdate",
+        "kind": "type",
+        "line": 408,
+        "signature": "export interface WsTypingUpdate { ... }"
+      },
+      {
+        "id": "WsPresenceChanged",
+        "kind": "type",
+        "line": 414,
+        "signature": "export interface WsPresenceChanged { ... }"
+      },
+      {
+        "id": "WsMemberJoined",
+        "kind": "type",
+        "line": 419,
+        "signature": "export interface WsMemberJoined { ... }"
+      },
+      {
+        "id": "WsMemberLeft",
+        "kind": "type",
+        "line": 424,
+        "signature": "export interface WsMemberLeft { ... }"
+      },
+      {
+        "id": "WsChannelCreated",
+        "kind": "type",
+        "line": 429,
+        "signature": "export interface WsChannelCreated { ... }"
+      },
+      {
+        "id": "WsKeyRotated",
+        "kind": "type",
+        "line": 433,
+        "signature": "export interface WsKeyRotated { ... }"
+      },
+      {
+        "id": "AttentionNotificationKind",
+        "kind": "type",
+        "line": 439,
+        "signature": "export type AttentionNotificationKind = 'mention' | 'reply' | 'channel-restarted' | 'profile-appeal'"
+      },
+      {
+        "id": "ProfileAppealStatus",
+        "kind": "type",
+        "line": 454,
+        "signature": "export type ProfileAppealStatus = 'none' | 'pending' | 'denied'"
+      },
+      {
+        "id": "OwnProfile",
+        "kind": "type",
+        "line": 467,
+        "signature": "export interface OwnProfile { ... }"
+      },
+      {
+        "id": "ProfileFlagEntry",
+        "kind": "type",
+        "line": 482,
+        "signature": "export interface ProfileFlagEntry { ... }"
+      },
+      {
+        "id": "ApiError",
+        "kind": "type",
+        "line": 498,
+        "signature": "export interface ApiError { ... }"
+      }
+    ]
   },
   "types": [
     {
@@ -100,7 +393,7 @@
     {
       "id": "Device",
       "name": "Device",
-      "summary": "ユーザーの端末。identityKey は暗号化用と署名用の鍵を束ねたバージョン付き JSON"
+      "summary": "ユーザーの端末。identityKey は端末の公開鍵を束ねた版付き JSON（版 2 は署名鍵だけ、版 1 は RSA の暗号化鍵も持つ）"
     },
     {
       "id": "Workspace",

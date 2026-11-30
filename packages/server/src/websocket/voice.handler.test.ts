@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
+import { generateKeyPairSync, sign, type KeyObject } from 'node:crypto';
 import { describe, it } from 'node:test';
+import { serializeVoiceCallKey } from '@alparts/shared';
 
 process.env.DATABASE_URL ||= 'postgres://test:test@127.0.0.1:5432/alparts_test';
 process.env.S3_ACCESS_KEY ||= 'test-access-key';
@@ -161,14 +163,21 @@ function fakeSocket(id: string, deviceId: string, rooms: string[]) {
 function fakeIo(sockets: Array<ReturnType<typeof fakeSocket>>) {
   const leaveListeners: Array<(room: string, socketId: string) => void> = [];
   let connection: ((socket: unknown) => void) | null = null;
+  /** Everything sent to a room that is not one socket (presence). */
+  const broadcast: Array<{ room: string; event: string; payload: unknown }> = [];
   const io = {
     of: () => ({ adapter: { on: (_event: string, listener: (room: string, socketId: string) => void) => { leaveListeners.push(listener); } } }),
-    to: (socketId: string) => ({ emit: (event: string, payload: unknown) => sockets.find((entry) => entry.socket.id === socketId)?.sent.push({ event, payload }) }),
+    to: (target: string) => ({ emit: (event: string, payload: unknown) => {
+      const socket = sockets.find((entry) => entry.socket.id === target);
+      if (socket) socket.sent.push({ event, payload });
+      else broadcast.push({ room: target, event, payload });
+    } }),
     on: (_event: string, listener: (socket: unknown) => void) => { connection = listener; },
     sockets: { sockets: new Map(sockets.map((entry) => [entry.socket.id, entry.socket])) },
   };
   return {
     io,
+    broadcast,
     connect: (entry: ReturnType<typeof fakeSocket>) => connection!(entry.socket),
     leaveRoom: (entry: ReturnType<typeof fakeSocket>, room: string) => {
       entry.socket.rooms.delete(room);
@@ -179,7 +188,8 @@ function fakeIo(sockets: Array<ReturnType<typeof fakeSocket>>) {
 
 describe('calls through the media server', () => {
   const room = `channel:${channelA}`;
-  const wrappedKey = 'A'.repeat(342) + '==';
+  // HPKE of a 32-byte frame key: 80 bytes.
+  const wrappedKey = `${'A'.repeat(107)}=`;
   const keyMessage = {
     type: 'voice-key',
     sequence: 1,
@@ -222,6 +232,10 @@ describe('calls through the media server', () => {
       { ...keyMessage, targetParticipantId: 'participant_x' },
       { ...keyMessage, keyId: 0x1_0000_0000 },
       { ...keyMessage, wrappedKey: 'A'.repeat(100) },
+      { ...keyMessage, wrappedKey: 'A'.repeat(108) },
+      { ...keyMessage, wrappedKey: `${'A'.repeat(111)}=` },
+      // An RSA-OAEP ciphertext, as the earlier key protocol sent it.
+      { ...keyMessage, wrappedKey: `${'A'.repeat(342)}==` },
       { ...keyMessage, extra: true },
     ]) {
       assert.deepEqual(await a.call('voice:key', refused), { ok: false });
@@ -243,22 +257,123 @@ describe('calls through the media server', () => {
     assert.deepEqual(await media.a.call('voice:signal', signal), { ok: false });
   });
 
-  it('joins with the participant id the client chose, which a call through the media server requires', async () => {
-    const c = fakeSocket('socket_c', '00000000-0000-4000-8000-000000000013', []);
-    const { io } = fakeIo([c]);
-    const hub = new VoiceSignalingHub(io as never, new VoiceParticipantRegistry(), []);
-    hub.enableSfu();
-    (hub as unknown as { joinUnderAuthorizationLock: unknown }).joinUnderAuthorizationLock = async () => {
-      c.socket.rooms.add(room);
+  /** A device with its registered identity, signing the key it shows for a call. */
+  function device(deviceId: string) {
+    const signing = generateKeyPairSync('ec', { namedCurve: 'P-256' });
+    const identityKey = JSON.stringify({ version: 2, signingKey: { ...signing.publicKey.export({ format: 'jwk' }), alg: 'ES256' } });
+    const callKey = (channelId: string, participantId: string, signer: KeyObject = signing.privateKey, statedDeviceId = deviceId) => {
+      const publicKey = (generateKeyPairSync('x25519').publicKey.export({ format: 'jwk' }).x as string)
+        .replace(/-/g, '+').replace(/_/g, '/') + '=';
+      const statement = serializeVoiceCallKey({ type: 'voice-call-key', channelId, participantId, deviceId: statedDeviceId, publicKey });
+      return { publicKey, signature: sign('sha256', Buffer.from(statement), { key: signer, dsaEncoding: 'ieee-p1363' }).toString('base64') };
+    };
+    return { deviceId, identityKey, privateKey: signing.privateKey, callKey };
+  }
+
+  /** A hub whose database checks are replaced: every socket may join, and devices are those given. */
+  function joinableHub(options: { sfu: boolean }, entries: Array<ReturnType<typeof fakeSocket>>, devices: Array<ReturnType<typeof device>>) {
+    const { io, broadcast } = fakeIo(entries);
+    const identities = new Map(devices.map((entry) => [entry.deviceId, entry.identityKey]));
+    const hub = new VoiceSignalingHub(io as never, new VoiceParticipantRegistry(), [], async (_userId, deviceId) => identities.get(deviceId) ?? null);
+    if (options.sfu) hub.enableSfu();
+    (hub as unknown as { joinUnderAuthorizationLock: unknown }).joinUnderAuthorizationLock = async (socket: { rooms: Set<string> }) => {
+      socket.rooms.add(room);
       return true;
     };
-    hub.attach(c.socket as never);
-    assert.deepEqual(await c.call('voice:join', { channelId: channelA }), { ok: false, error: 'INVALID_REQUEST' });
-    const chosen = '00000000-0000-4000-8000-0000000000c3';
-    const joined = await c.call('voice:join', { channelId: channelA, participantId: chosen });
+    for (const entry of entries) hub.attach(entry.socket as never);
+    return { hub, broadcast };
+  }
+  const deviceC = '00000000-0000-4000-8000-000000000013';
+  const deviceD = '00000000-0000-4000-8000-000000000014';
+  const chosenC = '00000000-0000-4000-8000-0000000000c3';
+  const chosenD = '00000000-0000-4000-8000-0000000000d4';
+  const refused = { ok: false, error: 'INVALID_REQUEST' };
+
+  it('joins with the participant id the client chose and the call key its device signed, which a call through the media server requires', async () => {
+    const c = fakeSocket('socket_c', deviceC, []);
+    const own = device(deviceC);
+    joinableHub({ sfu: true }, [c], [own]);
+    assert.deepEqual(await c.call('voice:join', { channelId: channelA }), refused);
+    // A client of the earlier key protocol sends no call key.
+    assert.deepEqual(await c.call('voice:join', { channelId: channelA, participantId: chosenC }), refused);
+    assert.deepEqual(await c.call('voice:join', { channelId: channelA, callKey: own.callKey(channelA, chosenC) }), refused);
+    const joined = await c.call('voice:join', { channelId: channelA, participantId: chosenC, callKey: own.callKey(channelA, chosenC) });
     assert.equal(joined.ok, true);
-    assert.equal(joined.self.participantId, chosen);
+    assert.equal(joined.self.participantId, chosenC);
     assert.equal(joined.media, 'sfu');
+    assert.equal('callKey' in joined.self, false);
+  });
+
+  it('refuses a call key that the joining device did not sign for this channel and participant id', async () => {
+    const own = device(deviceC);
+    const other = device(deviceD);
+    const valid = own.callKey(channelA, chosenC);
+    for (const [label, callKey, devices] of [
+      ['signed by another device', own.callKey(channelA, chosenC, other.privateKey), [own, other]],
+      ['signed for another participant id', own.callKey(channelA, chosenD), [own]],
+      ['signed for another channel', own.callKey(channelB, chosenC), [own]],
+      ['signed as another device', own.callKey(channelA, chosenC, own.privateKey, deviceD), [own]],
+      ['another key under the same signature', { ...valid, publicKey: own.callKey(channelA, chosenC).publicKey }, [own]],
+      ['a device that is revoked or unknown', valid, [other]],
+      ['not a key of 32 bytes', { ...valid, publicKey: `${'A'.repeat(42)}==` }, [own]],
+      ['an RSA modulus', { ...valid, publicKey: 'A'.repeat(342) }, [own]],
+      ['more than a key and a signature', { ...valid, extra: true }, [own]],
+    ] as Array<[string, unknown, Array<ReturnType<typeof device>>]>) {
+      const c = fakeSocket('socket_c', deviceC, []);
+      const { hub } = joinableHub({ sfu: true }, [c], devices);
+      assert.deepEqual(await c.call('voice:join', { channelId: channelA, participantId: chosenC, callKey }), refused, label);
+      assert.equal(hub.registry.get('socket_c'), null, label);
+      // Refused before the socket was let into the call's room.
+      assert.equal(c.socket.rooms.has(room), false, label);
+    }
+  });
+
+  it('shows call keys to the participants of the call only', async () => {
+    const c = fakeSocket('socket_c', deviceC, []);
+    const d = fakeSocket('socket_d', deviceD, []);
+    const [ownC, ownD] = [device(deviceC), device(deviceD)];
+    const { broadcast } = joinableHub({ sfu: true }, [c, d], [ownC, ownD]);
+    const keyC = ownC.callKey(channelA, chosenC);
+    const keyD = ownD.callKey(channelA, chosenD);
+    const joinedC = await c.call('voice:join', { channelId: channelA, participantId: chosenC, callKey: keyC });
+    assert.deepEqual(joinedC.participants, []);
+    const joinedD = await d.call('voice:join', { channelId: channelA, participantId: chosenD, callKey: keyD });
+    // The newcomer learns the key of who is there, and who is there the newcomer's.
+    assert.deepEqual(joinedD.participants.map((entry: { participantId: string; callKey: unknown }) => [entry.participantId, entry.callKey]), [[chosenC, keyC]]);
+    const notice = c.sent.find((entry) => entry.event === 'voice:participant-joined')!.payload as { participantId: string; callKey: unknown };
+    assert.deepEqual([notice.participantId, notice.callKey], [chosenD, keyD]);
+    // Joining again from the same socket changes neither the id nor the key.
+    const again = await d.call('voice:join', { channelId: channelA, participantId: chosenD, callKey: ownD.callKey(channelA, chosenD) });
+    assert.deepEqual(again.participants.map((entry: { callKey: unknown }) => entry.callKey), [keyC]);
+    assert.equal(c.sent.filter((entry) => entry.event === 'voice:participant-joined').length, 1);
+    // Whoever only watches the channel is told who is in the call, not their keys.
+    const fields = ['deviceId', 'joinedAt', 'muted', 'participantId', 'speaking', 'userId'];
+    const presence = broadcast.filter((entry) => entry.event === 'voice:participants-changed');
+    assert.ok(presence.length >= 2);
+    for (const entry of presence) {
+      for (const participant of (entry.payload as { participants: object[] }).participants) {
+        assert.deepEqual(Object.keys(participant).sort(), fields);
+      }
+    }
+    await d.handlers.get('voice:state')!({ channelId: channelA, muted: true, speaking: false });
+    const updated = c.sent.find((entry) => entry.event === 'voice:participant-updated')!.payload as object;
+    assert.deepEqual(Object.keys(updated).sort(), fields);
+  });
+
+  it('tells a direct call nothing about call keys, as before', async () => {
+    const c = fakeSocket('socket_c', deviceC, []);
+    const d = fakeSocket('socket_d', deviceD, []);
+    const [ownC, ownD] = [device(deviceC), device(deviceD)];
+    joinableHub({ sfu: false }, [c, d], [ownC, ownD]);
+    const fields = ['deviceId', 'joinedAt', 'muted', 'participantId', 'speaking', 'userId'];
+    // A current client sends its call key before it knows the kind of call; an earlier one sends none.
+    const joinedC = await c.call('voice:join', { channelId: channelA, participantId: chosenC, callKey: ownC.callKey(channelA, chosenC) });
+    const joinedD = await d.call('voice:join', { channelId: channelA });
+    assert.deepEqual(Object.keys(joinedC).sort(), ['iceServers', 'ok', 'participants', 'self']);
+    assert.deepEqual(Object.keys(joinedD.self).sort(), fields);
+    assert.deepEqual(joinedD.participants.map((entry: object) => Object.keys(entry).sort()), [fields]);
+    const notice = c.sent.find((entry) => entry.event === 'voice:participant-joined')!.payload as object;
+    assert.deepEqual(Object.keys(notice).sort(), fields);
   });
 
   it('gives media only to the call participant of the socket, under its id, and ends it with the call', async () => {

@@ -2,92 +2,155 @@
   "format": "dirdoc/pfd",
   "version": 1,
   "target": "message.ts",
-  "summary": "デバイス公開鍵バンドルの検証・正規化と、各種署名付きエンベロープの ECDSA P-256 署名検証",
+  "target_hash": "sha256:2b6e7ffdd6b1f6c5eebc3bd01e514ba2de8dfd5e5fcebc1fe8012faa36e4ccab",
+  "summary": "デバイス公開鍵バンドル（版 1 と版 2）の検証・正規化と、各種署名付きエンベロープの ECDSA P-256 署名検証",
   "overview": {
     "types": [
       {
         "id": "DevicePublicBundle",
         "name": "DevicePublicBundle",
-        "summary": "RSA-OAEP 暗号化鍵と P-256 署名鍵の JWK を持つ公開鍵バンドル"
+        "summary": "端末の公開鍵バンドル。版 2 は P-256 署名鍵の JWK だけ、版 1（以前に登録した端末）は RSA-OAEP 暗号化鍵の JWK も持つ",
+        "line": 58,
+        "signature": "export type DevicePublicBundle = z.infer<typeof publicBundleSchema>"
       }
     ],
     "functions": [
       {
         "id": "parseDevicePublicBundle",
         "name": "parseDevicePublicBundle()",
-        "summary": "JSON 文字列を厳格に検証してバンドルを返す。失敗は INVALID_IDENTITY_KEY"
+        "summary": "JSON 文字列を厳格に検証して版 1 または版 2 のバンドルを返す。失敗は INVALID_IDENTITY_KEY",
+        "line": 60,
+        "signature": "export function parseDevicePublicBundle(value: string): DevicePublicBundle"
       },
       {
         "id": "canonicalDeviceIdentityKey",
         "name": "canonicalDeviceIdentityKey()",
-        "summary": "ext/key_ops を補った決まった順序の JSON に正規化する"
+        "summary": "ext/key_ops を補った決まった順序の JSON に正規化する。端末の識別はこの文字列そのものなので、各版の形は変えない",
+        "line": 94,
+        "signature": "export function canonicalDeviceIdentityKey(value: string): string"
       },
       {
         "id": "verifyDeviceChallengeSignature",
         "name": "verifyDeviceChallengeSignature()",
-        "summary": "デバイスチャレンジ証明の署名を検証"
+        "summary": "デバイスチャレンジ証明の署名を検証",
+        "line": 120,
+        "signature": "export function verifyDeviceChallengeSignature(identityKey: string, userId: string, challenge: string, signature: string): boolean"
       },
       {
         "id": "verifyChannelKeyWrapSignature",
         "name": "verifyChannelKeyWrapSignature()",
-        "summary": "チャンネル鍵ラップの署名を検証"
+        "summary": "チャンネル鍵ラップの署名を検証",
+        "line": 129,
+        "signature": "export function verifyChannelKeyWrapSignature(identityKey: string, envelope: SignedChannelKeyWrap, signature: string): boolean"
       },
       {
         "id": "verifyChannelKeyAcknowledgementSignature",
         "name": "verifyChannelKeyAcknowledgementSignature()",
-        "summary": "チャンネル鍵受領確認の署名を検証"
+        "summary": "チャンネル鍵受領確認の署名を検証",
+        "line": 137,
+        "signature": "export function verifyChannelKeyAcknowledgementSignature(identityKey: string, envelope: SignedChannelKeyAcknowledgement, signature: string): boolean"
       },
       {
         "id": "verifyChannelKeyEpochAbortSignature",
         "name": "verifyChannelKeyEpochAbortSignature()",
-        "summary": "チャンネル鍵エポック中止の署名を検証"
+        "summary": "チャンネル鍵エポック中止の署名を検証",
+        "line": 145,
+        "signature": "export function verifyChannelKeyEpochAbortSignature(identityKey: string, envelope: SignedChannelKeyEpochAbort, signature: string): boolean"
       },
       {
         "id": "verifyChannelKeyFreshStartSignature",
         "name": "verifyChannelKeyFreshStartSignature()",
-        "summary": "チャンネル鍵のやり直し開始の署名を検証"
+        "summary": "チャンネル鍵のやり直し開始の署名を検証",
+        "line": 153,
+        "signature": "export function verifyChannelKeyFreshStartSignature(identityKey: string, envelope: SignedChannelKeyFreshStart, signature: string): boolean"
       },
       {
         "id": "verifyHistoryKeyBackupSignature",
         "name": "verifyHistoryKeyBackupSignature()",
-        "summary": "履歴鍵バックアップの署名を検証"
+        "summary": "履歴鍵バックアップの署名を検証",
+        "line": 161,
+        "signature": "export function verifyHistoryKeyBackupSignature(identityKey: string, envelope: SignedHistoryKeyBackup, signature: string): boolean"
       },
       {
         "id": "verifyMessageEnvelopeSignature",
         "name": "verifyMessageEnvelopeSignature()",
-        "summary": "メッセージエンベロープの署名を検証。直列化に失敗したら false"
+        "summary": "メッセージエンベロープの署名を検証。直列化に失敗したら false",
+        "line": 169,
+        "signature": "export function verifyMessageEnvelopeSignature(identityKey: string, envelope: SignedMessageEnvelope, signature: string): boolean"
       },
       {
         "id": "verifyAttachmentEnvelopeSignature",
         "name": "verifyAttachmentEnvelopeSignature()",
-        "summary": "添付エンベロープの署名を検証"
+        "summary": "添付エンベロープの署名を検証",
+        "line": 183,
+        "signature": "export function verifyAttachmentEnvelopeSignature(identityKey: string, envelope: SignedAttachmentEnvelope, signature: string): boolean"
       },
       {
         "id": "verifyDevicePayloadSignature",
         "name": "verifyDevicePayloadSignature()",
-        "summary": "任意の文字列ペイロードをデバイス署名鍵で検証する（内部関数の公開名）"
+        "summary": "任意の文字列ペイロードをデバイス署名鍵で検証する（内部関数の公開名）",
+        "line": 203,
+        "signature": "export const verifyDevicePayloadSignature = verifyDeviceSignature"
       }
     ],
-    "variables": []
+    "variables": [],
+    "undocumented": [
+      {
+        "id": "base64Url",
+        "kind": "variable",
+        "line": 23,
+        "signature": "const base64Url = z.string().min(1).max(2048).regex(/^[A-Za-z0-9_-]+$/)"
+      },
+      {
+        "id": "signingKeySchema",
+        "kind": "variable",
+        "line": 24,
+        "signature": "const signingKeySchema = z.object(...)"
+      },
+      {
+        "id": "bundleSchema",
+        "kind": "variable",
+        "line": 34,
+        "signature": "const bundleSchema = z.object(...)"
+      },
+      {
+        "id": "legacyBundleSchema",
+        "kind": "variable",
+        "line": 44,
+        "signature": "const legacyBundleSchema = z.object(...)"
+      },
+      {
+        "id": "publicBundleSchema",
+        "kind": "variable",
+        "line": 56,
+        "signature": "const publicBundleSchema = z.discriminatedUnion(...)"
+      },
+      {
+        "id": "verifyDeviceSignature",
+        "kind": "function",
+        "line": 191,
+        "signature": "function verifyDeviceSignature(identityKey: string, payload: string, signature: string): boolean"
+      }
+    ]
   },
   "types": [
     {
       "id": "DevicePublicBundle",
       "name": "DevicePublicBundle",
-      "summary": "RSA-OAEP 暗号化鍵と P-256 署名鍵の JWK を持つ公開鍵バンドル"
+      "summary": "端末の公開鍵バンドル。版 2 は P-256 署名鍵の JWK だけ、版 1（以前に登録した端末）は RSA-OAEP 暗号化鍵の JWK も持つ"
     }
   ],
   "functions": [
     {
       "id": "parseDevicePublicBundle",
       "name": "parseDevicePublicBundle()",
-      "summary": "JSON 文字列を厳格に検証してバンドルを返す。失敗は INVALID_IDENTITY_KEY",
-      "document": "16 KiB 上限、厳格な zod スキーマ、両鍵のインポート成功、RSA は 2048〜4096 ビットで指数 `AQAB`、署名鍵は EC であること。RSA サイズを制限するのは、悪意ある受信者が送信者全員に過大な公開鍵演算を強いるのを防ぐため。"
+      "summary": "JSON 文字列を厳格に検証して版 1 または版 2 のバンドルを返す。失敗は INVALID_IDENTITY_KEY",
+      "document": "16 KiB 上限、版ごとの厳格な zod スキーマ（版 2 に暗号化鍵があれば拒否、版 1 に無ければ拒否）、鍵のインポート成功、署名鍵は EC であること。版 1 の RSA は 2048〜4096 ビットで指数 `AQAB`。この範囲は、悪意ある受信者が送信者全員に過大な公開鍵演算を強いるのを防ぐために決めたもので、同じバンドルが有効であり続けるように残している。その鍵へ新しく暗号化するものはない。"
     },
     {
       "id": "canonicalDeviceIdentityKey",
       "name": "canonicalDeviceIdentityKey()",
-      "summary": "ext/key_ops を補った決まった順序の JSON に正規化する"
+      "summary": "ext/key_ops を補った決まった順序の JSON に正規化する。端末の識別はこの文字列そのものなので、各版の形は変えない"
     },
     {
       "id": "verifyDeviceChallengeSignature",

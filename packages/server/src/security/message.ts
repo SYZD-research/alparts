@@ -1,6 +1,8 @@
 import { createPublicKey, verify } from 'node:crypto';
 import { z } from 'zod';
 import {
+  DEVICE_IDENTITY_VERSION,
+  LEGACY_DEVICE_IDENTITY_VERSION,
   serializeAttachmentEnvelope,
   serializeDeviceChallengeProof,
   serializeChannelKeyAcknowledgement,
@@ -19,8 +21,28 @@ import {
 } from '@alparts/shared';
 
 const base64Url = z.string().min(1).max(2048).regex(/^[A-Za-z0-9_-]+$/);
-const publicBundleSchema = z.object({
-  version: z.literal(1),
+const signingKeySchema = z.object({
+  kty: z.literal('EC'),
+  crv: z.literal('P-256'),
+  x: base64Url,
+  y: base64Url,
+  alg: z.literal('ES256'),
+  ext: z.literal(true).optional(),
+  key_ops: z.array(z.literal('verify')).length(1).optional(),
+}).strict();
+/** What a device registers now: its signing key only. */
+const bundleSchema = z.object({
+  version: z.literal(DEVICE_IDENTITY_VERSION),
+  signingKey: signingKeySchema,
+}).strict();
+/**
+ * The bundle of devices registered before version 2. Its RSA key only ever
+ * received channel keys of the time before MLS groups; nothing new is
+ * encrypted to it. The directory signs a device's exact bundle, so these
+ * stay as they are.
+ */
+const legacyBundleSchema = z.object({
+  version: z.literal(LEGACY_DEVICE_IDENTITY_VERSION),
   encryptionKey: z.object({
     kty: z.literal('RSA'),
     n: base64Url,
@@ -29,16 +51,9 @@ const publicBundleSchema = z.object({
     ext: z.literal(true).optional(),
     key_ops: z.array(z.literal('encrypt')).length(1).optional(),
   }).strict(),
-  signingKey: z.object({
-    kty: z.literal('EC'),
-    crv: z.literal('P-256'),
-    x: base64Url,
-    y: base64Url,
-    alg: z.literal('ES256'),
-    ext: z.literal(true).optional(),
-    key_ops: z.array(z.literal('verify')).length(1).optional(),
-  }).strict(),
+  signingKey: signingKeySchema,
 }).strict();
+const publicBundleSchema = z.discriminatedUnion('version', [bundleSchema, legacyBundleSchema]);
 
 export type DevicePublicBundle = z.infer<typeof publicBundleSchema>;
 
@@ -53,24 +68,41 @@ export function parseDevicePublicBundle(value: string): DevicePublicBundle {
   const result = publicBundleSchema.safeParse(parsed);
   if (!result.success) throw new Error('INVALID_IDENTITY_KEY');
 
-  // Importing both keys catches malformed curve/RSA points that match the JSON shape.
-  // Constrain RSA work so a malicious recipient cannot force every sender to
-  // perform pathological public-key operations during channel fanout.
+  // Importing the keys catches malformed curve/RSA points that match the JSON shape.
   try {
-    const encryptionKey = createPublicKey({ key: result.data.encryptionKey as any, format: 'jwk' });
     const signingKey = createPublicKey({ key: result.data.signingKey as any, format: 'jwk' });
-    const modulusLength = encryptionKey.asymmetricKeyDetails?.modulusLength;
-    if (!modulusLength || modulusLength < 2048 || modulusLength > 4096) throw new Error('invalid RSA size');
-    if (result.data.encryptionKey.e !== 'AQAB') throw new Error('invalid RSA exponent');
     if (signingKey.asymmetricKeyType !== 'ec') throw new Error('invalid signing key');
+    if (result.data.version === LEGACY_DEVICE_IDENTITY_VERSION) {
+      // The size was bounded so that a recipient could not make every sender
+      // do oversized public-key work; kept so that the same bundles stay valid.
+      const encryptionKey = createPublicKey({ key: result.data.encryptionKey as any, format: 'jwk' });
+      const modulusLength = encryptionKey.asymmetricKeyDetails?.modulusLength;
+      if (!modulusLength || modulusLength < 2048 || modulusLength > 4096) throw new Error('invalid RSA size');
+      if (result.data.encryptionKey.e !== 'AQAB') throw new Error('invalid RSA exponent');
+    }
   } catch {
     throw new Error('INVALID_IDENTITY_KEY');
   }
   return result.data;
 }
 
+/**
+ * The bundle with its fields in a fixed order. A device's identity is this
+ * exact string (the directory hashes and signs it), so the form of a version
+ * must never change.
+ */
 export function canonicalDeviceIdentityKey(value: string): string {
   const bundle = parseDevicePublicBundle(value);
+  const signingKey = {
+    kty: bundle.signingKey.kty,
+    crv: bundle.signingKey.crv,
+    x: bundle.signingKey.x,
+    y: bundle.signingKey.y,
+    alg: bundle.signingKey.alg,
+    ext: true,
+    key_ops: ['verify'],
+  };
+  if (bundle.version === DEVICE_IDENTITY_VERSION) return JSON.stringify({ version: bundle.version, signingKey });
   return JSON.stringify({
     version: bundle.version,
     encryptionKey: {
@@ -81,15 +113,7 @@ export function canonicalDeviceIdentityKey(value: string): string {
       ext: true,
       key_ops: ['encrypt'],
     },
-    signingKey: {
-      kty: bundle.signingKey.kty,
-      crv: bundle.signingKey.crv,
-      x: bundle.signingKey.x,
-      y: bundle.signingKey.y,
-      alg: bundle.signingKey.alg,
-      ext: true,
-      key_ops: ['verify'],
-    },
+    signingKey,
   });
 }
 

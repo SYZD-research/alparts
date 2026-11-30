@@ -1,0 +1,86 @@
+{
+  "format": "dirdoc/pfd",
+  "version": 1,
+  "target": "device-identity.test.ts",
+  "target_hash": "sha256:d7817aa233100a51867b3750479eca5d72bd5d878f1ecb3bba65329d6b2a627a",
+  "summary": "端末の識別バンドルの版の検査。新しい端末は署名鍵だけを登録して RSA 鍵を作らないこと（ブラウザーとデスクトップ）、版 2 より前に登録した端末は識別と以前の鍵をそのまま保つこと、作り直した識別は版 2 になり以前の鍵が残らないこと、噛み合わない保存内容を拒否すること、署名がどちらの版でも署名鍵だけで検証されること、RSA 鍵を持たない端末が以前の配送を読み飛ばすことを確かめる",
+  "overview": {
+    "types": [],
+    "functions": [],
+    "variables": [],
+    "undocumented": [
+      {
+        "id": "mocks",
+        "kind": "variable",
+        "line": 9,
+        "signature": "const mocks = vi.hoisted(...)"
+      },
+      {
+        "id": "userId",
+        "kind": "variable",
+        "line": 84,
+        "signature": "const userId = '11111111-1111-4111-8111-111111111111'"
+      },
+      {
+        "id": "deviceId",
+        "kind": "variable",
+        "line": 85,
+        "signature": "const deviceId = '22222222-2222-4222-8222-222222222222'"
+      },
+      {
+        "id": "channelId",
+        "kind": "variable",
+        "line": 86,
+        "signature": "const channelId = '33333333-3333-4333-8333-333333333333'"
+      },
+      {
+        "id": "user",
+        "kind": "variable",
+        "line": 87,
+        "signature": "const user = { id: userId } as User"
+      },
+      {
+        "id": "memoryIndexedDb",
+        "kind": "function",
+        "line": 90,
+        "signature": "function memoryIndexedDb(data: Map<IDBValidKey, unknown>)"
+      },
+      {
+        "id": "serverSpelling",
+        "kind": "function",
+        "line": 135,
+        "signature": "function serverSpelling(identityKey: string): string"
+      },
+      {
+        "id": "legacyKeys",
+        "kind": "function",
+        "line": 148,
+        "signature": "async function legacyKeys(extractable: boolean)"
+      },
+      {
+        "id": "records",
+        "kind": "variable",
+        "line": 164,
+        "signature": "let records: Map<IDBValidKey, unknown>"
+      },
+      {
+        "id": "generateKey",
+        "kind": "variable",
+        "line": 165,
+        "signature": "let generateKey: ReturnType<typeof vi.spyOn>"
+      },
+      {
+        "id": "registered",
+        "kind": "variable",
+        "line": 167,
+        "signature": "let registered: Map<string, { id: string; identityKey: string; approvedAt: string }>"
+      },
+      {
+        "id": "generatedAlgorithms",
+        "kind": "function",
+        "line": 169,
+        "signature": "const generatedAlgorithms = () => ..."
+      }
+    ]
+  }
+}

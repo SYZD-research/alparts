@@ -2,180 +2,249 @@
   "format": "dirdoc/pfd",
   "version": 1,
   "target": "crypto.service.ts",
-  "summary": "端末の鍵素材・署名・チャンネル鍵の管理。アクティブ端末の初期化、メッセージ/添付/通話の署名と暗号化、チャンネル鍵の取得と履歴鍵の保存",
+  "target_hash": "sha256:79e7f84132df0d4e6fce21b12abf6df06c23d0422e0cda7ce7f7e6ebeaebfddb",
+  "summary": "端末の鍵素材・署名・チャンネル鍵の管理。アクティブ端末の初期化、メッセージ/添付/通話の署名とメッセージの暗号化、チャンネル鍵の取得と履歴鍵の保存",
   "overview": {
     "types": [
       {
         "id": "ChannelKey",
         "name": "ChannelKey",
-        "summary": "チャンネル鍵（CryptoKey）とそのバージョン"
+        "summary": "チャンネル鍵（CryptoKey）とそのバージョン",
+        "line": 109,
+        "signature": "export interface ChannelKey { ... }"
       }
     ],
     "functions": [
       {
         "id": "ensureDeviceSession",
         "name": "ensureDeviceSession()",
-        "summary": "ユーザーのアクティブ端末を初期化（鍵の読み込みか生成、サーバー登録）して返す"
+        "summary": "ユーザーのアクティブ端末を初期化（鍵の読み込みか生成、サーバー登録）して返す",
+        "line": 203,
+        "signature": "export async function ensureDeviceSession(user: User, stepUpPassword?: string): Promise<ActiveDevice>"
       },
       {
         "id": "clearActiveDevice",
         "name": "clearActiveDevice()",
-        "summary": "アクティブ端末とチャンネル鍵スコープ・グループ保守予約をすべて破棄する"
+        "summary": "アクティブ端末とチャンネル鍵スコープ・グループ保守予約をすべて破棄する",
+        "line": 298,
+        "signature": "export function clearActiveDevice(): void"
       },
       {
         "id": "getActiveDevice",
         "name": "getActiveDevice()",
-        "summary": "アクティブ端末を返す。未初期化なら例外"
+        "summary": "アクティブ端末を返す。未初期化なら例外",
+        "line": 307,
+        "signature": "export function getActiveDevice(): ActiveDevice"
       },
       {
         "id": "isRevokedIdentityRegistrationError",
         "name": "isRevokedIdentityRegistrationError()",
-        "summary": "識別鍵が失効済みで登録が拒否されたエラーか判定する"
+        "summary": "識別鍵が失効済みで登録が拒否されたエラーか判定する",
+        "line": 312,
+        "signature": "export function isRevokedIdentityRegistrationError(error: unknown): boolean"
       },
       {
         "id": "ensureChannelKey",
         "name": "ensureChannelKey()",
-        "summary": "チャンネルの現在バージョンの鍵を返す"
+        "summary": "チャンネルの現在バージョンの鍵を返す",
+        "line": 493,
+        "signature": "export async function ensureChannelKey(channelId: string, options: { purpose?: ChannelKeyPurpose } = {}): Promise<ChannelKey>"
       },
       {
         "id": "hasChannelHistoryKeys",
         "name": "hasChannelHistoryKeys()",
-        "summary": "この端末がチャンネルの過去バージョンの鍵を1つでも持つか"
+        "summary": "この端末がチャンネルの過去バージョンの鍵を1つでも持つか",
+        "line": 518,
+        "signature": "export async function hasChannelHistoryKeys(channelId: string): Promise<boolean>"
       },
       {
         "id": "startChannelWithoutHistory",
         "name": "startChannelWithoutHistory()",
-        "summary": "履歴なしで新しいグループからチャンネルをやり直す（本人確認が必要）"
+        "summary": "履歴なしで新しいグループからチャンネルをやり直す（本人確認が必要）",
+        "line": 532,
+        "signature": "export async function startChannelWithoutHistory(channelId: string): Promise<ChannelKey>"
       },
       {
         "id": "orderChannelKeyDeliveries",
         "name": "orderChannelKeyDeliveries()",
-        "summary": "deliveryId の順に並べる"
+        "summary": "deliveryId の順に並べる",
+        "line": 559,
+        "signature": "export function orderChannelKeyDeliveries<T extends Pick<ChannelKeyDelivery, 'deliveryId'>>(deliveries: readonly T[]): T[]"
       },
       {
         "id": "tryChannelKeyDeliveries",
         "name": "tryChannelKeyDeliveries()",
-        "summary": "配送を順に試し、最初に成功したものを返す"
+        "summary": "配送を順に試し、最初に成功したものを返す",
+        "line": 567,
+        "signature": "export async function tryChannelKeyDeliveries<T>(deliveries: readonly ChannelKeyDelivery[], attempt: (delivery: ChannelKeyDelivery) => Promise<T | null>): Promise<{ delivery: ChannelKeyDelivery; value: T } | null>"
       },
       {
         "id": "isDecryptableChannelKeyEpoch",
         "name": "isDecryptableChannelKeyEpoch()",
-        "summary": "active または retired のエポックか"
+        "summary": "active または retired のエポックか",
+        "line": 578,
+        "signature": "export function isDecryptableChannelKeyEpoch(status: ChannelKeyEpochStatus): boolean"
       },
       {
         "id": "storeGroupVersionKey",
         "name": "storeGroupVersionKey()",
-        "summary": "検証済みグループ envelope から導出したバージョン鍵に付随する、コミットメントと復旧バックアップを保存する"
+        "summary": "検証済みグループ envelope から導出したバージョン鍵に付随する、コミットメントと復旧バックアップを保存する",
+        "line": 729,
+        "signature": "export async function storeGroupVersionKey(channelId: string, version: number, raw: Uint8Array, keyCommitment: string, scope: ChannelKeyScopeToken): Promise<void>"
       },
       {
         "id": "getChannelKeyForVersion",
         "name": "getChannelKeyForVersion()",
-        "summary": "指定バージョンのチャンネル鍵を返す。無ければ null"
+        "summary": "指定バージョンのチャンネル鍵を返す。無ければ null",
+        "line": 807,
+        "signature": "export async function getChannelKeyForVersion(channelId: string, version: number): Promise<CryptoKey | null>"
       },
       {
         "id": "getChannelKeysForVersions",
         "name": "getChannelKeysForVersions()",
-        "summary": "過去バージョンの鍵を API の上限内の1バッチで取得する"
+        "summary": "過去バージョンの鍵を API の上限内の1バッチで取得する",
+        "line": 812,
+        "signature": "export async function getChannelKeysForVersions(channelId: string, requestedVersions: readonly number[], signal?: AbortSignal): Promise<Map<number, CryptoKey | null>>"
       },
       {
         "id": "deletePersistedChannelKeys",
         "name": "deletePersistedChannelKeys()",
-        "summary": "チャンネルへのアクセスを失ったとき、保存済みの鍵をできる限り削除する"
+        "summary": "チャンネルへのアクセスを失ったとき、保存済みの鍵をできる限り削除する",
+        "line": 908,
+        "signature": "export async function deletePersistedChannelKeys(channelId: string): Promise<void>"
       },
       {
         "id": "restoreChannelKeyScope",
         "name": "restoreChannelKeyScope()",
-        "summary": "新しく認可されたチャンネル一覧に含まれるチャンネルだけ、鍵スコープを復元する"
+        "summary": "新しく認可されたチャンネル一覧に含まれるチャンネルだけ、鍵スコープを復元する",
+        "line": 955,
+        "signature": "export async function restoreChannelKeyScope(channelId: string): Promise<void>"
       },
       {
         "id": "buildChannelStoragePrefix",
         "name": "buildChannelStoragePrefix()",
-        "summary": "チャンネル用ストレージキーの接頭辞を作る"
+        "summary": "チャンネル用ストレージキーの接頭辞を作る",
+        "line": 1019,
+        "signature": "export function buildChannelStoragePrefix(userId: string, deviceId: string, channelId: string): string"
       },
       {
         "id": "isChannelStorageKeyForPrefix",
         "name": "isChannelStorageKeyForPrefix()",
-        "summary": "IndexedDB キーが接頭辞に属するか"
+        "summary": "IndexedDB キーが接頭辞に属するか",
+        "line": 1024,
+        "signature": "export function isChannelStorageKeyForPrefix(key: IDBValidKey, prefix: string): boolean"
       },
       {
         "id": "encryptMessage",
         "name": "encryptMessage()",
-        "summary": "メッセージをパディングしてチャンネル鍵で暗号化する"
+        "summary": "メッセージをパディングしてチャンネル鍵で暗号化する",
+        "line": 1030,
+        "signature": "export async function encryptMessage(content: string, channelKey: CryptoKey, envelope: Omit<SignedMessageEnvelope, 'encryptedContent' | 'contentNonce'>)"
       },
       {
         "id": "decryptMessage",
         "name": "decryptMessage()",
-        "summary": "署名付き envelope のメッセージをチャンネル鍵で復号する"
+        "summary": "署名付き envelope のメッセージをチャンネル鍵で復号する",
+        "line": 1045,
+        "signature": "export async function decryptMessage(message: SignedMessageEnvelope, channelKey: CryptoKey): Promise<string>"
       },
       {
         "id": "signMessageEnvelope",
         "name": "signMessageEnvelope()",
-        "summary": "メッセージ envelope に端末の署名鍵で署名する"
+        "summary": "メッセージ envelope に端末の署名鍵で署名する",
+        "line": 1055,
+        "signature": "export async function signMessageEnvelope(envelope: SignedMessageEnvelope): Promise<string>"
       },
       {
         "id": "signAttachmentEnvelope",
         "name": "signAttachmentEnvelope()",
-        "summary": "添付 envelope に署名する"
+        "summary": "添付 envelope に署名する",
+        "line": 1059,
+        "signature": "export async function signAttachmentEnvelope(envelope: SignedAttachmentEnvelope): Promise<string>"
       },
       {
         "id": "signVoiceSignalEnvelope",
         "name": "signVoiceSignalEnvelope()",
-        "summary": "通話シグナル envelope に署名する"
+        "summary": "通話シグナル envelope に署名する",
+        "line": 1063,
+        "signature": "export async function signVoiceSignalEnvelope(envelope: SignedVoiceSignalEnvelope): Promise<string>"
       },
       {
         "id": "signVoiceKeyEnvelope",
         "name": "signVoiceKeyEnvelope()",
-        "summary": "通話フレーム鍵 envelope に署名する"
+        "summary": "通話フレーム鍵 envelope に署名する",
+        "line": 1067,
+        "signature": "export async function signVoiceKeyEnvelope(envelope: SignedVoiceKeyEnvelope): Promise<string>"
       },
       {
         "id": "signDevicePayload",
         "name": "signDevicePayload()",
-        "summary": "任意の文字列ペイロードに端末署名を付ける"
+        "summary": "任意の文字列ペイロードに端末署名を付ける",
+        "line": 1071,
+        "signature": "export async function signDevicePayload(payload: string): Promise<string>"
       },
       {
         "id": "verifyMessageSignature",
         "name": "verifyMessageSignature()",
-        "summary": "メッセージ envelope の署名を識別鍵で検証する"
+        "summary": "メッセージ envelope の署名を識別鍵で検証する",
+        "line": 1080,
+        "signature": "export async function verifyMessageSignature(envelope: SignedMessageEnvelope, signature: string, identityKey: string): Promise<boolean>"
       },
       {
         "id": "verifyAttachmentSignature",
         "name": "verifyAttachmentSignature()",
-        "summary": "添付 envelope の署名を検証する"
+        "summary": "添付 envelope の署名を検証する",
+        "line": 1084,
+        "signature": "export async function verifyAttachmentSignature(envelope: SignedAttachmentEnvelope, signature: string, identityKey: string): Promise<boolean>"
       },
       {
         "id": "verifyVoiceSignalSignature",
         "name": "verifyVoiceSignalSignature()",
-        "summary": "通話シグナルの署名を検証する"
+        "summary": "通話シグナルの署名を検証する",
+        "line": 1099,
+        "signature": "export async function verifyVoiceSignalSignature(envelope: SignedVoiceSignalEnvelope, signature: string, identityKey: string): Promise<boolean>"
       },
       {
         "id": "verifyVoiceKeySignature",
         "name": "verifyVoiceKeySignature()",
-        "summary": "通話フレーム鍵の署名を検証する"
-      },
-      {
-        "id": "wrapVoiceKey",
-        "name": "wrapVoiceKey()",
-        "summary": "通話フレーム鍵を相手端末の識別鍵（RSA-OAEP-256）で暗号化する"
-      },
-      {
-        "id": "unwrapVoiceKey",
-        "name": "unwrapVoiceKey()",
-        "summary": "この端末宛の通話フレーム鍵を復号する"
+        "summary": "通話フレーム鍵の署名を検証する",
+        "line": 1107,
+        "signature": "export async function verifyVoiceKeySignature(envelope: SignedVoiceKeyEnvelope, signature: string, identityKey: string): Promise<boolean>"
       },
       {
         "id": "verifyDevicePayload",
         "name": "verifyDevicePayload()",
-        "summary": "任意ペイロードの端末署名を検証する"
+        "summary": "任意ペイロードの端末署名を検証する。識別バンドルは版 1 と版 2 のどちらでもよく、署名鍵（P-256）だけを使う",
+        "line": 1128,
+        "signature": "export async function verifyDevicePayload(payload: string, signature: string, identityKey: string): Promise<boolean>"
       },
       {
         "id": "saveRecoveredChannelKey",
         "name": "saveRecoveredChannelKey()",
-        "summary": "履歴バックアップから復元した鍵を保存する"
+        "summary": "履歴バックアップから復元した鍵を保存する",
+        "line": 1184,
+        "signature": "export async function saveRecoveredChannelKey(channelId: string, version: number, raw: Uint8Array)"
       },
       {
         "id": "exportHistoryKey",
         "name": "exportHistoryKey()",
-        "summary": "アカウントの履歴バックアップ用にバージョン鍵の生バイトを返す"
+        "summary": "アカウントの履歴バックアップ用にバージョン鍵の生バイトを返す",
+        "line": 1200,
+        "signature": "export async function exportHistoryKey(channelId: string, version: number): Promise<Uint8Array | null>"
+      },
+      {
+        "id": "signVoiceCallKey",
+        "name": "signVoiceCallKey()",
+        "summary": "この端末が 1 回の通話のために示す鍵の署名対象（SignedVoiceCallKey）に署名する",
+        "line": 1116,
+        "signature": "export async function signVoiceCallKey(envelope: SignedVoiceCallKey): Promise<string>"
+      },
+      {
+        "id": "verifyVoiceCallKeySignature",
+        "name": "verifyVoiceCallKeySignature()",
+        "summary": "通話用の鍵の署名を、その端末の識別鍵で検証する",
+        "line": 1120,
+        "signature": "export async function verifyVoiceCallKeySignature(envelope: SignedVoiceCallKey, signature: string, identityKey: string): Promise<boolean>"
       }
     ],
     "variables": [
@@ -183,6 +252,338 @@
         "id": "re-exports",
         "name": "re-exports",
         "summary": "channel-key-wait の型・関数、assertKeyRecipientState、ChannelKeyPurpose を再エクスポートする"
+      }
+    ],
+    "undocumented": [
+      {
+        "id": "DB_NAME",
+        "kind": "variable",
+        "line": 53,
+        "signature": "const DB_NAME = 'alparts-crypto'"
+      },
+      {
+        "id": "STORE_NAME",
+        "kind": "variable",
+        "line": 54,
+        "signature": "const STORE_NAME = 'keys'"
+      },
+      {
+        "id": "DB_VERSION",
+        "kind": "variable",
+        "line": 55,
+        "signature": "const DB_VERSION = 3"
+      },
+      {
+        "id": "DevicePublicBundle",
+        "kind": "type",
+        "line": 58,
+        "signature": "interface DevicePublicBundle { ... }"
+      },
+      {
+        "id": "LegacyDevicePublicBundle",
+        "kind": "type",
+        "line": 68,
+        "signature": "interface LegacyDevicePublicBundle { ... }"
+      },
+      {
+        "id": "DesktopDevicePrivateBundle",
+        "kind": "type",
+        "line": 74,
+        "signature": "interface DesktopDevicePrivateBundle { ... }"
+      },
+      {
+        "id": "LegacyDesktopDevicePrivateBundle",
+        "kind": "type",
+        "line": 80,
+        "signature": "interface LegacyDesktopDevicePrivateBundle { ... }"
+      },
+      {
+        "id": "DeviceKeyMaterial",
+        "kind": "type",
+        "line": 87,
+        "signature": "interface DeviceKeyMaterial { ... }"
+      },
+      {
+        "id": "DesktopSecretPointer",
+        "kind": "type",
+        "line": 94,
+        "signature": "interface DesktopSecretPointer { ... }"
+      },
+      {
+        "id": "ActiveDevice",
+        "kind": "type",
+        "line": 99,
+        "signature": "interface ActiveDevice { ... }"
+      },
+      {
+        "id": "LoadedChannelKeyDelivery",
+        "kind": "type",
+        "line": 125,
+        "signature": "interface LoadedChannelKeyDelivery { ... }"
+      },
+      {
+        "id": "activeDevice",
+        "kind": "variable",
+        "line": 131,
+        "signature": "let activeDevice: ActiveDevice | null = null"
+      },
+      {
+        "id": "deviceInitializations",
+        "kind": "variable",
+        "line": 132,
+        "signature": "const deviceInitializations = new Map<string"
+      },
+      {
+        "id": "Promise",
+        "kind": "variable",
+        "line": 132,
+        "signature": "const Promise<ActiveDevice>>()"
+      },
+      {
+        "id": "channelKeyDeletionQueues",
+        "kind": "variable",
+        "line": 134,
+        "signature": "const channelKeyDeletionQueues = new Map<string"
+      },
+      {
+        "id": "getDb",
+        "kind": "function",
+        "line": 136,
+        "signature": "async function getDb(): Promise<IDBDatabase>"
+      },
+      {
+        "id": "saveValue",
+        "kind": "function",
+        "line": 160,
+        "signature": "async function saveValue(key: string, value: unknown): Promise<void>"
+      },
+      {
+        "id": "deleteValue",
+        "kind": "function",
+        "line": 164,
+        "signature": "async function deleteValue(key: string): Promise<void>"
+      },
+      {
+        "id": "saveValues",
+        "kind": "function",
+        "line": 176,
+        "signature": "async function saveValues(entries: Array<readonly [string, unknown]>, obsolete: readonly string[] = []): Promise<void>"
+      },
+      {
+        "id": "loadValue",
+        "kind": "function",
+        "line": 189,
+        "signature": "async function loadValue<T>(key: string): Promise<T | null>"
+      },
+      {
+        "id": "devicePrefix",
+        "kind": "function",
+        "line": 199,
+        "signature": "function devicePrefix(userId: string): string"
+      },
+      {
+        "id": "deviceSessionGeneration",
+        "kind": "variable",
+        "line": 214,
+        "signature": "let deviceSessionGeneration = 0"
+      },
+      {
+        "id": "initializeDeviceSession",
+        "kind": "function",
+        "line": 216,
+        "signature": "async function initializeDeviceSession(user: User, stepUpPassword?: string): Promise<ActiveDevice>"
+      },
+      {
+        "id": "signDeviceChallenge",
+        "kind": "function",
+        "line": 289,
+        "signature": "async function signDeviceChallenge(userId: string, challenge: string, signingPrivateKey: CryptoKey): Promise<string>"
+      },
+      {
+        "id": "generateDeviceKeys",
+        "kind": "function",
+        "line": 321,
+        "signature": "async function generateDeviceKeys(userId: string, prefix: string): Promise<DeviceKeyMaterial>"
+      },
+      {
+        "id": "loadDeviceKeyMaterial",
+        "kind": "function",
+        "line": 358,
+        "signature": "async function loadDeviceKeyMaterial(userId: string, prefix: string): Promise<DeviceKeyMaterial | null>"
+      },
+      {
+        "id": "deviceSigningKey",
+        "kind": "function",
+        "line": 399,
+        "signature": "function deviceSigningKey(identityKey: string): JsonWebKey | null"
+      },
+      {
+        "id": "parseDeviceBundle",
+        "kind": "function",
+        "line": 416,
+        "signature": "function parseDeviceBundle(identityKey: string): DevicePublicBundle | LegacyDevicePublicBundle | null"
+      },
+      {
+        "id": "sameDeviceKeys",
+        "kind": "function",
+        "line": 433,
+        "signature": "function sameDeviceKeys(left: string, right: string): boolean"
+      },
+      {
+        "id": "importDesktopDeviceKeys",
+        "kind": "function",
+        "line": 442,
+        "signature": "async function importDesktopDeviceKeys(value: unknown): Promise<DeviceKeyMaterial>"
+      },
+      {
+        "id": "currentChannelKey",
+        "kind": "function",
+        "line": 505,
+        "signature": "function currentChannelKey(channelId: string, scope: ChannelKeyScopeToken, purpose: ChannelKeyPurpose): Promise<ChannelKey>"
+      },
+      {
+        "id": "unwrapChannelKey",
+        "kind": "function",
+        "line": 549,
+        "signature": "async function unwrapChannelKey(encryptedKey: string, device: ActiveDevice): Promise<Uint8Array>"
+      },
+      {
+        "id": "loadChannelKeyDelivery",
+        "kind": "function",
+        "line": 582,
+        "signature": "async function loadChannelKeyDelivery(channelId: string, deliveries: readonly ChannelKeyDelivery[], device: ActiveDevice, scope: ChannelKeyScopeToken, shouldAcknowledge: (delivery: ChannelKeyDelivery) => boolean): Promise<LoadedChannelKeyDe ..."
+      },
+      {
+        "id": "keyCommitmentStateName",
+        "kind": "function",
+        "line": 629,
+        "signature": "function keyCommitmentStateName(channelId: string, version: number): string"
+      },
+      {
+        "id": "assertDeliveriesMatchDirectory",
+        "kind": "function",
+        "line": 637,
+        "signature": "async function assertDeliveriesMatchDirectory(channelId: string, deliveries: readonly ChannelKeyDelivery[]): Promise<void>"
+      },
+      {
+        "id": "acknowledgeCommittedChannelKey",
+        "kind": "function",
+        "line": 648,
+        "signature": "async function acknowledgeCommittedChannelKey(channelId: string, wrapped: ChannelKeyDelivery, device: ActiveDevice): Promise<void>"
+      },
+      {
+        "id": "EQUIVOCATION_ERRORS",
+        "kind": "variable",
+        "line": 665,
+        "signature": "const EQUIVOCATION_ERRORS = new Set(...)"
+      },
+      {
+        "id": "unwrapCommittedChannelKey",
+        "kind": "function",
+        "line": 667,
+        "signature": "async function unwrapCommittedChannelKey(channelId: string, wrapped: ChannelKeyDelivery, device: ActiveDevice): Promise<Uint8Array | null>"
+      },
+      {
+        "id": "computeKeyCommitment",
+        "kind": "function",
+        "line": 712,
+        "signature": "async function computeKeyCommitment(raw: Uint8Array): Promise<string>"
+      },
+      {
+        "id": "importChannelKey",
+        "kind": "function",
+        "line": 718,
+        "signature": "async function importChannelKey(raw: Uint8Array): Promise<CryptoKey>"
+      },
+      {
+        "id": "loadGroupVersionKey",
+        "kind": "function",
+        "line": 751,
+        "signature": "async function loadGroupVersionKey(channelId: string, version: number, scope: ChannelKeyScopeToken): Promise<CryptoKey | null>"
+      },
+      {
+        "id": "loadRecoveredGroupKey",
+        "kind": "function",
+        "line": 772,
+        "signature": "async function loadRecoveredGroupKey(channelId: string, version: number, scope: ChannelKeyScopeToken): Promise<CryptoKey | null>"
+      },
+      {
+        "id": "groupKeyStart",
+        "kind": "function",
+        "line": 797,
+        "signature": "async function groupKeyStart(channelId: string, scope: ChannelKeyScopeToken): Promise<number | null>"
+      },
+      {
+        "id": "refreshGroupForHistory",
+        "kind": "function",
+        "line": 885,
+        "signature": "async function refreshGroupForHistory(channelId: string, scope: ChannelKeyScopeToken): Promise<number | null>"
+      },
+      {
+        "id": "throwIfRequestAborted",
+        "kind": "function",
+        "line": 902,
+        "signature": "function throwIfRequestAborted(signal?: AbortSignal): void"
+      },
+      {
+        "id": "deletePersistedChannelKeysForPrefix",
+        "kind": "function",
+        "line": 929,
+        "signature": "async function deletePersistedChannelKeysForPrefix(prefix: string): Promise<void>"
+      },
+      {
+        "id": "saveChannelKeyForScope",
+        "kind": "function",
+        "line": 964,
+        "signature": "async function saveChannelKeyForScope(storageId: string, key: CryptoKey, scope: ChannelKeyScopeToken, raw?: Uint8Array): Promise<void>"
+      },
+      {
+        "id": "loadPersistedChannelKey",
+        "kind": "function",
+        "line": 988,
+        "signature": "async function loadPersistedChannelKey(storageId: string): Promise<CryptoKey | null>"
+      },
+      {
+        "id": "deletePersistedChannelKey",
+        "kind": "function",
+        "line": 1014,
+        "signature": "async function deletePersistedChannelKey(storageId: string): Promise<void>"
+      },
+      {
+        "id": "channelStorageId",
+        "kind": "function",
+        "line": 1150,
+        "signature": "function channelStorageId(device: ActiveDevice, channelId: string, version: number)"
+      },
+      {
+        "id": "isUuid",
+        "kind": "function",
+        "line": 1154,
+        "signature": "function isUuid(value: string): boolean"
+      },
+      {
+        "id": "browserDeviceName",
+        "kind": "function",
+        "line": 1158,
+        "signature": "function browserDeviceName(): string"
+      },
+      {
+        "id": "arrayBufferToBase64",
+        "kind": "function",
+        "line": 1164,
+        "signature": "function arrayBufferToBase64(buffer: ArrayBuffer | Uint8Array): string"
+      },
+      {
+        "id": "base64ToArrayBuffer",
+        "kind": "function",
+        "line": 1173,
+        "signature": "function base64ToArrayBuffer(base64: string): ArrayBuffer"
+      },
+      {
+        "id": "verifiedGroupKey",
+        "kind": "function",
+        "line": 1228,
+        "signature": "async function verifiedGroupKey(channelId: string, version: number, candidates: ReadonlyArray<{ raw?: string } | null>, scope: ChannelKeyScopeToken): Promise<Uint8Array | null>"
       }
     ]
   },
@@ -198,7 +599,7 @@
       "id": "ensureDeviceSession",
       "name": "ensureDeviceSession()",
       "summary": "ユーザーのアクティブ端末を初期化（鍵の読み込みか生成、サーバー登録）して返す",
-      "document": "同じユーザーの同時呼び出しは 1 つの初期化にまとめられる。秘密鍵はエクスポート不可の CryptoKey として扱い、デスクトップでは秘密ストアを参照する形式もある。失効済みの識別鍵の登録は `IDENTITY_REVOKED` で拒否される。"
+      "document": "同じユーザーの同時呼び出しは 1 つの初期化にまとめられる。秘密鍵はエクスポート不可の CryptoKey として扱い、デスクトップでは秘密ストアを参照する形式もある。失効済みの識別鍵の登録は `IDENTITY_REVOKED` で拒否される。\n\n新しく作る識別は版 2（[[/packages/shared/src/security/account.ts#DEVICE_IDENTITY_VERSION]]）で、P-256 の署名鍵だけを持つ。RSA の鍵は作らず、保存もしない。版 2 より前に登録した端末（版 1）は、保存済みの識別と鍵をそのまま読み込み、登録し直さない。その RSA 秘密鍵（`legacyEncryptionPrivateKey`）は、MLS のグループ以前に配られたチャンネル鍵を復号するためだけに保持する。版 2 の端末では null で、そうした配送は読み飛ばす。識別を作り直すとき（失効後）は版 2 になり、以前の RSA 秘密鍵は一緒に消す。サーバーが返す識別は、版と鍵が手元のものと同じでなければ `DIRECTORY_INVALID`。デスクトップの秘密ストアに保存した鍵が版や識別と合わなければ `SECURE_DEVICE_STORAGE_INVALID`。"
     },
     {
       "id": "clearActiveDevice",
@@ -338,19 +739,9 @@
       "summary": "通話フレーム鍵の署名を検証する"
     },
     {
-      "id": "wrapVoiceKey",
-      "name": "wrapVoiceKey()",
-      "summary": "通話フレーム鍵を相手端末の識別鍵（RSA-OAEP-256）で暗号化する"
-    },
-    {
-      "id": "unwrapVoiceKey",
-      "name": "unwrapVoiceKey()",
-      "summary": "この端末宛の通話フレーム鍵を復号する"
-    },
-    {
       "id": "verifyDevicePayload",
       "name": "verifyDevicePayload()",
-      "summary": "任意ペイロードの端末署名を検証する"
+      "summary": "任意ペイロードの端末署名を検証する。識別バンドルは版 1 と版 2 のどちらでもよく、署名鍵（P-256）だけを使う"
     },
     {
       "id": "saveRecoveredChannelKey",
@@ -363,6 +754,16 @@
       "name": "exportHistoryKey()",
       "summary": "アカウントの履歴バックアップ用にバージョン鍵の生バイトを返す",
       "document": "最初の継続グループ以降は、署名済み envelope に対してコミットメントを確認した鍵だけをバックアップ対象とし、配送由来の鍵は含めない [sec-7]。"
+    },
+    {
+      "id": "signVoiceCallKey",
+      "name": "signVoiceCallKey()",
+      "summary": "この端末が 1 回の通話のために示す鍵の署名対象（SignedVoiceCallKey）に署名する"
+    },
+    {
+      "id": "verifyVoiceCallKeySignature",
+      "name": "verifyVoiceCallKeySignature()",
+      "summary": "通話用の鍵の署名を、その端末の識別鍵で検証する"
     }
   ],
   "variables": [

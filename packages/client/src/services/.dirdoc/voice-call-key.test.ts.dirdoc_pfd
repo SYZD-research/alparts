@@ -1,0 +1,38 @@
+{
+  "format": "dirdoc/pfd",
+  "version": 1,
+  "target": "voice-call-key.test.ts",
+  "target_hash": "sha256:597a62a18a1bb36e5568c8b08f0cb1e978b554394deab449ea00baf9d2d012e1",
+  "summary": "通話用の鍵とフレーム鍵の包みの検査。HPKE が RFC 9180 付録 A.1.1 の値どおりであること、秘密側を取り出せないこと、包んだ鍵が宛先・文脈・内容のどれが違っても開かないこと、正しい大きさと表記以外を拒否することを、実際の WebCrypto で確かめる",
+  "overview": {
+    "types": [],
+    "functions": [],
+    "variables": [],
+    "undocumented": [
+      {
+        "id": "hex",
+        "kind": "function",
+        "line": 5,
+        "signature": "const hex = (value: string) => ..."
+      },
+      {
+        "id": "base64",
+        "kind": "function",
+        "line": 6,
+        "signature": "const base64 = (bytes: Uint8Array) => ..."
+      },
+      {
+        "id": "bytesOf",
+        "kind": "function",
+        "line": 7,
+        "signature": "const bytesOf = (value: string) => ..."
+      },
+      {
+        "id": "context",
+        "kind": "variable",
+        "line": 9,
+        "signature": "const context: VoiceKeyWrapContext = {...}"
+      }
+    ]
+  }
+}

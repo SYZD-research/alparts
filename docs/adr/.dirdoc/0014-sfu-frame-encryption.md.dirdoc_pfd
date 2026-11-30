@@ -2,7 +2,8 @@
   "format": "dirdoc/pfd",
   "version": 1,
   "target": "0014-sfu-frame-encryption.md",
-  "summary": "ADR 0014: SFU を有効にした通話では、通話ごとの送信者鍵で全音声フレームを SFrame により送信側で暗号化し、参加者の増減で鍵を更新すると決めた。",
+  "target_hash": "sha256:264cbbd6c08417c58cee752ef81ac38cc915ae634a1eef7164a84d9c54894bd1",
+  "summary": "ADR 0014: SFU を有効にした通話では、通話ごとの送信者鍵で全音声フレームを SFrame により送信側で暗号化し、参加者の増減で鍵を更新すると決めた。フレーム鍵を受信者へ包む方法は ADR 0016 に置き換えられた。",
   "overview": {
     "types": [],
     "functions": [],

@@ -2,7 +2,8 @@
   "format": "dirdoc/pfd",
   "version": 1,
   "target": "voice-keys-harness.mts",
-  "summary": "M8k: 悪意あるサーバーの下で、3 クライアントの実際の通話鍵管理 (voice-frame-keys.ts) を、配送・重複・通知・署名完了の順序について幅優先に全探索する",
+  "target_hash": "sha256:f2dcc6828563b5e2c6b5225d98cb312ef37fbbe6cdeeb0dade9780aba9d10bd5",
+  "summary": "M8k: 悪意あるサーバーの下で、3 クライアントの実際の通話鍵管理 (voice-frame-keys.ts) を、配送・重複・通知・署名完了の順序について幅優先に全探索する。包みは通話用の鍵と文脈に対する記号的なもので、サーバーが自分の鍵を参加者の鍵として見せる構成（性質 KC）も探索する",
   "overview": {
     "types": [],
     "functions": [
@@ -12,7 +13,219 @@
         "summary": "入力は scenario・maxStates・installSteps・insider・failAck・mutation など、出力は states・complete・violations。schedule で1手順を再生"
       }
     ],
-    "variables": []
+    "variables": [],
+    "undocumented": [
+      {
+        "id": "Name",
+        "kind": "type",
+        "line": 66,
+        "signature": "type Name = 'a' | 'b' | 'c'"
+      },
+      {
+        "id": "Input",
+        "kind": "type",
+        "line": 67,
+        "signature": "interface Input { ... }"
+      },
+      {
+        "id": "input",
+        "kind": "variable",
+        "line": 88,
+        "signature": "const input: Input = ..."
+      },
+      {
+        "id": "CHANNEL",
+        "kind": "variable",
+        "line": 89,
+        "signature": "const CHANNEL = '00000000-0000-4000-8000-0000000000c1'"
+      },
+      {
+        "id": "INDEX",
+        "kind": "variable",
+        "line": 90,
+        "signature": "const INDEX: Record<Name, number> = { a: 1, b: 2, c: 3 }"
+      },
+      {
+        "id": "callKeyStatement",
+        "kind": "function",
+        "line": 92,
+        "signature": "const callKeyStatement = (name: Name, publicKey: string) => ..."
+      },
+      {
+        "id": "peer",
+        "kind": "function",
+        "line": 96,
+        "signature": "const peer = (name: Name) => ..."
+      },
+      {
+        "id": "substituted",
+        "kind": "function",
+        "line": 103,
+        "signature": "const substituted = (name: Name) => ..."
+      },
+      {
+        "id": "nameOf",
+        "kind": "function",
+        "line": 107,
+        "signature": "const nameOf = (id: string) => ..."
+      },
+      {
+        "id": "Pending",
+        "kind": "type",
+        "line": 109,
+        "signature": "interface Pending { ... }"
+      },
+      {
+        "id": "Message",
+        "kind": "type",
+        "line": 111,
+        "signature": "interface Message { ... }"
+      },
+      {
+        "id": "Violation",
+        "kind": "type",
+        "line": 112,
+        "signature": "interface Violation { ... }"
+      },
+      {
+        "id": "World",
+        "kind": "type",
+        "line": 114,
+        "signature": "class World { ... }"
+      },
+      {
+        "id": "drain",
+        "kind": "function",
+        "line": 128,
+        "signature": "const drain = async () => ..."
+      },
+      {
+        "id": "Client",
+        "kind": "type",
+        "line": 134,
+        "signature": "class Client { ... }"
+      },
+      {
+        "id": "Client.constructor",
+        "kind": "function",
+        "line": 147,
+        "signature": "constructor(private readonly world: World, readonly name: Name)"
+      },
+      {
+        "id": "Client.deliver",
+        "kind": "function",
+        "line": 233,
+        "signature": "deliver(message: Message): void"
+      },
+      {
+        "id": "keyBytes",
+        "kind": "function",
+        "line": 241,
+        "signature": "function keyBytes(keyId: number): Uint8Array"
+      },
+      {
+        "id": "keyIdOf",
+        "kind": "function",
+        "line": 246,
+        "signature": "const keyIdOf = (key: Uint8Array) => ..."
+      },
+      {
+        "id": "WrapContext",
+        "kind": "type",
+        "line": 247,
+        "signature": "type WrapContext = Parameters<typeof serializeVoiceKeyWrapInfo>[0]"
+      },
+      {
+        "id": "contextOf",
+        "kind": "function",
+        "line": 249,
+        "signature": "const contextOf = (context: WrapContext) => ..."
+      },
+      {
+        "id": "wrap",
+        "kind": "function",
+        "line": 251,
+        "signature": "const wrap = (recipient: string, keyId: number, context: WrapContext) => ..."
+      },
+      {
+        "id": "unwrap",
+        "kind": "function",
+        "line": 256,
+        "signature": "const unwrap = (wrapped: string) => ..."
+      },
+      {
+        "id": "applyMutation",
+        "kind": "function",
+        "line": 260,
+        "signature": "function applyMutation(): void"
+      },
+      {
+        "id": "others",
+        "kind": "function",
+        "line": 420,
+        "signature": "const others = (name: Name, world: World): Name[] => ..."
+      },
+      {
+        "id": "fresh",
+        "kind": "function",
+        "line": 424,
+        "signature": "async function fresh(): Promise<World>"
+      },
+      {
+        "id": "choices",
+        "kind": "function",
+        "line": 446,
+        "signature": "function choices(world: World): string[]"
+      },
+      {
+        "id": "apply",
+        "kind": "function",
+        "line": 490,
+        "signature": "async function apply(world: World, choice: string): Promise<void>"
+      },
+      {
+        "id": "check",
+        "kind": "function",
+        "line": 549,
+        "signature": "function check(world: World): Violation[]"
+      },
+      {
+        "id": "fingerprint",
+        "kind": "function",
+        "line": 617,
+        "signature": "function fingerprint(world: World): string"
+      },
+      {
+        "id": "replay",
+        "kind": "function",
+        "line": 641,
+        "signature": "async function replay(schedule: string[]): Promise<World>"
+      },
+      {
+        "id": "Child",
+        "kind": "type",
+        "line": 647,
+        "signature": "interface Child { ... }"
+      },
+      {
+        "id": "Expanded",
+        "kind": "type",
+        "line": 648,
+        "signature": "interface Expanded { ... }"
+      },
+      {
+        "id": "digest",
+        "kind": "function",
+        "line": 650,
+        "signature": "const digest = (world: World) => ..."
+      },
+      {
+        "id": "expand",
+        "kind": "function",
+        "line": 653,
+        "signature": "async function expand(schedules: string[][]): Promise<Expanded>"
+      }
+    ]
   },
   "functions": [
     {

@@ -1,23 +1,33 @@
-import type { SignedVoiceKeyEnvelope } from '@alparts/shared';
+import type {
+  SignedVoiceCallKey,
+  SignedVoiceKeyEnvelope,
+  VoiceCallKey,
+  VoiceKeyWrapContext,
+} from '@alparts/shared';
 
 /**
  * Frame keys of one SFU call (formal model M8k).
  *
  * Every participant encrypts its frames under its own key and sends that key
- * to each other participant, wrapped for the recipient device and signed by
- * its own device. It replaces its key whenever someone joins (so a newcomer
- * cannot read earlier frames) or leaves (so a former participant cannot read
- * later ones). After a join it starts sending under the new key a moment
- * after the server relayed it, so the others can install it first; after a
- * leave, at once. A key that reached someone who has left by then is never
- * used: the rotation that leave queued replaces it. If the key did not reach
- * every participant (the directory lookup or the relay failed), a new key is
- * sent to everyone again after a short wait, a few times.
+ * to each other participant, wrapped for the key the recipient shows for this
+ * call and signed by its own device. A participant's call key counts only if
+ * its device, as the directory names it, signed it for this call and this
+ * participant id; to anyone else no key is sent. It replaces its key whenever
+ * someone joins (so a newcomer cannot read earlier frames) or leaves (so a
+ * former participant cannot read later ones). After a join it starts sending
+ * under the new key a moment after the server relayed it, so the others can
+ * install it first; after a leave, at once. A key that reached someone who
+ * has left by then is never used: the rotation that leave queued replaces
+ * it. If the key did not reach every participant (the directory lookup or
+ * the relay failed), a new key is sent to everyone again after a short wait,
+ * a few times.
  */
 export interface VoiceKeyPeer {
   participantId: string;
   userId: string;
   deviceId: string;
+  /** The key the participant shows for this call, or null: then it is sent no frame key. */
+  callKey: VoiceCallKey | null;
 }
 
 export interface VoiceKeyIdentity {
@@ -32,8 +42,12 @@ export interface VoiceFrameKeyDependencies {
   randomKeyId(): number;
   /** Device directory entries of these devices (cached by the caller). */
   identities(deviceIds: string[]): Promise<Map<string, VoiceKeyIdentity>>;
-  wrapKey(key: Uint8Array, recipientIdentityKey: string): Promise<string>;
-  unwrapKey(wrappedKey: string): Promise<Uint8Array>;
+  /** Whether the device with this directory identity signed the call key statement. */
+  verifyCallKey(callKey: SignedVoiceCallKey, signature: string, identityKey: string): Promise<boolean>;
+  /** Encrypt a frame key to a participant's call key, as exactly this sender's key for this recipient. */
+  wrapKey(key: Uint8Array, recipientCallKey: string, context: VoiceKeyWrapContext): Promise<string>;
+  /** Open a frame key sent to this participant's own call key; fails for any other context. */
+  unwrapKey(wrappedKey: string, context: VoiceKeyWrapContext): Promise<Uint8Array>;
   sign(envelope: SignedVoiceKeyEnvelope): Promise<string>;
   verify(envelope: SignedVoiceKeyEnvelope, signature: string, identityKey: string): Promise<boolean>;
   /** Relay through the server; true when the server delivered it to the target. */
@@ -63,7 +77,8 @@ const SWITCH_DELAY_MS = 250;
 const RETRY_DELAYS_MS = [1_000, 3_000, 10_000];
 /** Key messages from someone not yet known to be in the call, kept until it is (or dropped, oldest first). */
 const MAX_EARLY_MESSAGES = 16;
-const WRAPPED_KEY = /^[A-Za-z0-9+/]{100,1400}={0,2}$/;
+/** base64 of 80 bytes: the HPKE encapsulated key, the encrypted frame key and its tag. */
+const WRAPPED_KEY = /^[A-Za-z0-9+/]{107}=$/;
 
 interface InboundState {
   deviceId: string;
@@ -177,7 +192,8 @@ export class VoiceFrameKeys {
     if (this.keyOwners.has(envelope.keyId)) return false;
     let key: Uint8Array;
     try {
-      key = await this.deps.unwrapKey(envelope.wrappedKey);
+      // Opens only if it was made as this sender's key of this id for this participant.
+      key = await this.deps.unwrapKey(envelope.wrappedKey, wrapContext(envelope));
     } catch {
       return false;
     }
@@ -214,12 +230,19 @@ export class VoiceFrameKeys {
     for (const participant of participants) {
       if (participant.participantId === this.self.participantId) continue;
       const known = this.participants.get(participant.participantId);
-      // A participant id names one device for the whole call.
-      if (known && known.deviceId !== participant.deviceId) {
+      // A participant id names one device and one call key for the whole call.
+      if (known && (
+        known.deviceId !== participant.deviceId
+        || known.callKey?.publicKey !== participant.callKey?.publicKey
+        || known.callKey?.signature !== participant.callKey?.signature
+      )) {
         this.forget(participant.participantId);
         continue;
       }
-      next.set(participant.participantId, known ?? { ...participant });
+      next.set(participant.participantId, known ?? {
+        ...participant,
+        callKey: participant.callKey ? { ...participant.callKey } : null,
+      });
     }
     for (const participantId of this.participants.keys()) {
       if (!next.has(participantId)) this.forget(participantId);
@@ -268,18 +291,32 @@ export class VoiceFrameKeys {
     const sent = await Promise.allSettled(recipients.map(async (peer) => {
       const identity = identities.get(peer.deviceId);
       if (!identity || identity.userId !== peer.userId) return false;
+      // The key goes only to a call key that the participant's device, as the
+      // directory names it, signed for this call and this participant id: a
+      // key the server put in its place, or one from another call, gets none.
+      const callKey = peer.callKey;
+      if (!callKey || !await this.deps.verifyCallKey({
+        type: 'voice-call-key',
+        channelId: this.self.channelId,
+        participantId: peer.participantId,
+        deviceId: peer.deviceId,
+        publicKey: callKey.publicKey,
+      }, callKey.signature, identity.identityKey).catch(() => false)) return false;
       const sequence = (this.outboundSequences.get(peer.participantId) ?? 0) + 1;
       this.outboundSequences.set(peer.participantId, sequence);
-      const envelope: SignedVoiceKeyEnvelope = {
-        type: 'voice-key',
-        sequence,
+      const context: VoiceKeyWrapContext = {
         channelId: this.self.channelId,
         senderParticipantId: this.self.participantId,
         senderDeviceId: this.self.deviceId,
         targetParticipantId: peer.participantId,
         targetDeviceId: peer.deviceId,
         keyId,
-        wrappedKey: await this.deps.wrapKey(key, identity.identityKey),
+      };
+      const envelope: SignedVoiceKeyEnvelope = {
+        type: 'voice-key',
+        sequence,
+        ...context,
+        wrappedKey: await this.deps.wrapKey(key, callKey.publicKey, context),
       };
       const signature = await this.deps.sign(envelope);
       // Checked again right before sending: no await between here and the send.
@@ -313,4 +350,16 @@ export class VoiceFrameKeys {
       return this.rotate('retry');
     }).catch(() => undefined);
   }
+}
+
+/** What a wrapped key is bound to, as its envelope names it. */
+function wrapContext(envelope: SignedVoiceKeyEnvelope): VoiceKeyWrapContext {
+  return {
+    channelId: envelope.channelId,
+    senderParticipantId: envelope.senderParticipantId,
+    senderDeviceId: envelope.senderDeviceId,
+    targetParticipantId: envelope.targetParticipantId,
+    targetDeviceId: envelope.targetDeviceId,
+    keyId: envelope.keyId,
+  };
 }

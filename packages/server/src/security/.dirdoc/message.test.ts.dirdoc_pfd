@@ -2,10 +2,25 @@
   "format": "dirdoc/pfd",
   "version": 1,
   "target": "message.test.ts",
-  "summary": "署名付きエンベロープの直列化ベクトルの固定（v6 の番号・既知の先頭・置き換える版を含む）、署名検証、改ざん・移植・不正な v6 フィールドの拒否、公開鍵バンドルの検証を検証する",
+  "target_hash": "sha256:d6f1c65c97e0ed050594208d088815b3fac718b2bd00d8d159946727f24ea025",
+  "summary": "署名付きエンベロープの直列化ベクトルの固定（v6 の番号・既知の先頭・置き換える版を含む）、署名検証、改ざん・移植・不正な v6 フィールドの拒否、公開鍵バンドルの検証（版 1 と版 2、各版の正規形をバイト単位で固定、どちらの版でも署名を検証）を検証する",
   "overview": {
     "types": [],
     "functions": [],
-    "variables": []
+    "variables": [],
+    "undocumented": [
+      {
+        "id": "fixture",
+        "kind": "function",
+        "line": 35,
+        "signature": "function fixture()"
+      },
+      {
+        "id": "legacyFixture",
+        "kind": "function",
+        "line": 46,
+        "signature": "function legacyFixture()"
+      }
+    ]
   }
 }

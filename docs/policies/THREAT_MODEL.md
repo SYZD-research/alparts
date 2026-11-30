@@ -62,6 +62,7 @@ Canonical/current threat model: [`docs/security/THREAT_MODEL.md`](../security/TH
 - Category/channel permission overrideはallow/deny継承、private membership、owner保護、両revision、適用前preview、room退出、rekeyをfresh integration matrixで検証する。
 - Attachmentはfile別key、暗号化filename、固定chunk AEAD、resume/retry/finalize、opaque download decrypt、危険形式警告を実装し、複数chunkの中断再開からdownload SHA一致までを検証する。Desktopはopaque native handleへchunk保存し、形式にかかわらずすべての保存fileへOS隔離属性（WindowsのZone情報、macOSのquarantine）を付け、Linuxでは非実行権限で保存する。危険形式はUIで追加の確認を求める。
 - Voice signalingはlive session、active device、channel authorization、channel room、最大8 participant registryへbindingし、参加ごとにfresh participant IDを発行する。SDP/ICE envelopeはchannel・sender/target participant・sender device・単調sequenceを含めてP-256署名し、受信clientがdevice directory binding、exact shape、signature、sender別sequenceを検証する。失権またはroom退出はregistryとofficial clientのlocal media/peer connectionを終了させる。Media本文はP2P DTLS-SRTPに留まり、serverはrelay対象を変更できても署名済みDTLS fingerprintを無検出で書き換えられない。
+- SFU通話のframe keyは、受信者が通話ごとに作るX25519 keyへHPKEでwrapする（ADR 0016）。通話用keyは受信deviceがP-256 keyでchannelとparticipant IDへbindingして署名し、送信clientはdevice directoryと照合して、合わないkeyにはframe keyを送らない。Serverも参加時に署名を確認する。Wrapしたkeyは送信者・受信者・key IDへbindingされ、別のmessageへ写しても開かない。通話用keyのprivate側は取り出せず保存もしない。RSAは新規の暗号化・署名に使わない。
 
 ## Residual risks / formal blockers
 

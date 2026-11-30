@@ -137,6 +137,11 @@
         "note": "デスクトップブリッジ"
       },
       {
+        "name": "device-identity.test.ts",
+        "type": "file",
+        "note": "端末の識別バンドルの版（新旧の互換）"
+      },
+      {
         "name": "directory-verifier.test.ts",
         "type": "file"
       },
@@ -354,6 +359,16 @@
         "note": "Markdown リンクの許可方針"
       },
       {
+        "name": "voice-call-key.test.ts",
+        "type": "file"
+      },
+      {
+        "name": "voice-call-key.ts",
+        "type": "file",
+        "dsd": "voice",
+        "note": "通話ごとの鍵と HPKE によるフレーム鍵のラップ"
+      },
+      {
         "name": "voice-frame-keys.test.ts",
         "type": "file"
       },
@@ -437,7 +452,7 @@
     {
       "id": "voice",
       "name": "通話の暗号",
-      "document": "`voice-sfu.ts` が mediasoup でメディアを送受信し、音声は `voice-frame.worker.ts` で SFrame（`sframe.ts`）によりフレーム単位に暗号化・復号する。鍵は `voice-frame-keys.ts` が参加者ごとに作り、受信者デバイス宛にラップして署名して配る。参加・退出のたびに鍵を作り直し、使える鍵のないフレームは破棄する。サーバー応答の形式検証は `voice-sfu-model.ts` と `voice-signal-model.ts`。メディアサーバーが通話を失ったときは、鍵を保ったまま `voice-sfu.ts` が接続し直す。"
+      "document": "`voice-sfu.ts` が mediasoup でメディアを送受信し、音声は `voice-frame.worker.ts` で SFrame（`sframe.ts`）によりフレーム単位に暗号化・復号する。鍵は `voice-frame-keys.ts` が参加者ごとに作り、受信者が通話ごとに作る鍵（`voice-call-key.ts`。端末が署名し、秘密側は保存しない）へ HPKE でラップし、署名して配る。参加・退出のたびに鍵を作り直し、使える鍵のないフレームは破棄する。サーバー応答の形式検証は `voice-sfu-model.ts` と `voice-signal-model.ts`。メディアサーバーが通話を失ったときは、鍵を保ったまま `voice-sfu.ts` が接続し直す。"
     },
     {
       "id": "attachments",
