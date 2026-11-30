@@ -2,6 +2,7 @@
   "format": "dirdoc/pfd",
   "version": 1,
   "target": "maintenance-issues.yml",
+  "target_hash": "sha256:744e1e4ba9407542d38a4d80eff956188ac597b7a3079d1675a18cb9f9b806a7",
   "summary": "issue に ai-fix ラベルが付くと、AI が修正を試みてドラフト PR を作る。できなければ理由を issue に書いてラベルを外す。手動実行は issue 番号を指定",
   "overview": {
     "types": [],

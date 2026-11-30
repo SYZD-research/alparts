@@ -2,6 +2,7 @@
   "format": "dirdoc/pfd",
   "version": 1,
   "target": "maintenance-deps.yml",
+  "target_hash": "sha256:9f2b848fb329be52078bfde3c083f01c449018d64389861796255c33cd42af81",
   "summary": "手動で実行すると、開いた Dependabot の npm PR を 1 つのドラフト PR にまとめ、AI が壊れた箇所の修正とサポート終了の依存の更新を行う。毎週水曜の実行はリリースを固定している間は止めている",
   "overview": {
     "types": [],

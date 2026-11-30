@@ -2,6 +2,7 @@
   "format": "dirdoc/pfd",
   "version": 1,
   "target": "maintenance-docs.yml",
+  "target_hash": "sha256:4199ad9e987cd1463fd4a3a3c9d7f12c45c6477e61094d98f03370f57e60feee",
   "summary": "毎週月曜と手動で、コードに追いついていない dirdoc の説明を AI が書き直し、説明だけのドラフト PR を作る。このワークフローの PR が開いている間は何もしない",
   "overview": {
     "types": [],
