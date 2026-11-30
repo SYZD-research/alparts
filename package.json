@@ -9,13 +9,13 @@
   "description": "Secure communications platform",
   "engines": {
     "node": ">=24.8.0",
-    "pnpm": ">=11.21.0"
+    "pnpm": ">=11.28.5"
   },
   "license": "AGPL-3.0-only",
   "overrides": {
     "esbuild": "^0.28.2"
   },
-  "packageManager": "pnpm@11.21.0",
+  "packageManager": "pnpm@11.29.0",
   "private": true,
   "scripts": {
     "build:shared": "pnpm --filter @alparts/shared run build",

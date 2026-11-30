@@ -72,7 +72,7 @@ Registering passkeys, signing in with them and confirming actions with them is d
 ### Requirements
 
 - A Bash environment on Linux or macOS
-- Node.js **24.8.0 or later** and pnpm **11.21.0**
+- Node.js **24.8.0 or later** and pnpm **11.29.0**
 - Docker, running, with the Docker Compose plugin
 - OpenSSL, and permission to run Docker with `sudo`
 

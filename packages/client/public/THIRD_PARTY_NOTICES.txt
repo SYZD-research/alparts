@@ -5529,33 +5529,6 @@ Package: pkg:npm/%40types/node@26.6.5
     SOFTWARE
 --------------------------------------------------------------------------------
 
-@types/pg 8.23.1
-License: MIT
-Package: pkg:npm/%40types/pg@8.23.1
-
-    MIT License
-
-    Copyright (c) Microsoft Corporation.
-
-    Permission is hereby granted, free of charge, to any person obtaining a copy
-    of this software and associated documentation files (the "Software"), to deal
-    in the Software without restriction, including without limitation the rights
-    to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-    copies of the Software, and to permit persons to whom the Software is
-    furnished to do so, subject to the following conditions:
-
-    The above copyright notice and this permission notice shall be included in all
-    copies or substantial portions of the Software.
-
-    THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-    IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-    FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-    AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-    LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-    OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-    SOFTWARE
---------------------------------------------------------------------------------
-
 @types/react 19.3.0
 License: MIT
 Package: pkg:npm/%40types/react@19.3.0
@@ -6964,9 +6937,9 @@ TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
 SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 --------------------------------------------------------------------------------
 
-engine.io 6.6.11
+engine.io 6.6.13
 License: MIT
-Package: pkg:npm/engine.io@6.6.11
+Package: pkg:npm/engine.io@6.6.13
 
 (The MIT License)
 
@@ -10290,9 +10263,9 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 --------------------------------------------------------------------------------
 
-nodemailer 10.2.1
+nodemailer 10.6.1
 License: MIT-0
-Package: pkg:npm/nodemailer@10.2.1
+Package: pkg:npm/nodemailer@10.6.1
 
 Copyright (c) 2011-2023 Andris Reinman
 
@@ -10581,33 +10554,6 @@ Package: pkg:npm/pg-pool@3.14.0
 MIT License
 
 Copyright (c) 2017 Brian M. Carlson
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
---------------------------------------------------------------------------------
-
-pg-protocol 1.16.0
-License: MIT
-Package: pkg:npm/pg-protocol@1.16.0
-
-MIT License
-
-Copyright (c) 2010 - 2021 Brian Carlson
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -10917,9 +10863,9 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 --------------------------------------------------------------------------------
 
-qs 6.16.1
+qs 6.16.2
 License: BSD-3-Clause
-Package: pkg:npm/qs@6.16.1
+Package: pkg:npm/qs@6.16.2
 
 BSD 3-Clause License
 
@@ -12596,9 +12542,9 @@ ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR
 IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 --------------------------------------------------------------------------------
 
-ws 8.21.3
+ws 8.23.0
 License: MIT
-Package: pkg:npm/ws@8.21.3
+Package: pkg:npm/ws@8.23.0
 
 Copyright (c) 2011 Einar Otto Stangvik <einaros@gmail.com>
 Copyright (c) 2013 Arnout Kazemier and contributors
@@ -12831,9 +12777,9 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 Desktop runtime
 ================================================================================
 
-Electron 45.2.3
+Electron 45.5.0
 License: MIT
-Package: pkg:npm/electron@45.2.3
+Package: pkg:npm/electron@45.5.0
 
 Copyright (c) Electron contributors
 Copyright (c) 2013-2020 GitHub Inc.

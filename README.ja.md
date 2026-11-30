@@ -72,7 +72,7 @@ Alpartsは、チャンネルでのチャット、ダイレクトメッセージ�
 ### 必要なもの
 
 - LinuxまたはmacOSのBash環境
-- Node.js **24.8.0以上**、pnpm **11.21.0**
+- Node.js **24.8.0以上**、pnpm **11.29.0**
 - 起動済みのDockerとDocker Composeプラグイン
 - OpenSSL、`sudo`でDockerを実行できる権限
 
