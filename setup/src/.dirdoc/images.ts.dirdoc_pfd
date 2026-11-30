@@ -2,6 +2,7 @@
   "format": "dirdoc/pfd",
   "version": 1,
   "target": "images.ts",
+  "target_hash": "sha256:9b18df0ec907b91f8f3962014a28b83c76da3a1a8bef471972e690b7440a417f",
   "summary": "ダイジェストで固定したイメージ（PostgreSQL 16、SeaweedFS、Caddy）と、バックアップ用の道具のイメージ名",
   "overview": {
     "types": [],
@@ -9,14 +10,26 @@
       {
         "id": "backupToolsImage",
         "name": "backupToolsImage()",
-        "summary": "Dockerfile の内容のハッシュから決まるタグ。Dockerfile が変われば新しく作る"
+        "summary": "Dockerfile の内容のハッシュから決まるタグ。Dockerfile が変われば新しく作る",
+        "line": 19,
+        "signature": "export function backupToolsImage(repo: string): string"
       }
     ],
     "variables": [
       {
         "id": "IMAGES",
         "name": "IMAGES",
-        "summary": "PostgreSQL と SeaweedFS は開発用の docker-compose.yml と同じもの（テストで一致を確かめる）"
+        "summary": "PostgreSQL と SeaweedFS は開発用の docker-compose.yml と同じもの（テストで一致を確かめる）",
+        "line": 10,
+        "signature": "export const IMAGES = {...}"
+      }
+    ],
+    "undocumented": [
+      {
+        "id": "BACKUP_TOOLS_DIR",
+        "kind": "variable",
+        "line": 16,
+        "signature": "export const BACKUP_TOOLS_DIR = join('setup', 'backup-tools')"
       }
     ]
   },

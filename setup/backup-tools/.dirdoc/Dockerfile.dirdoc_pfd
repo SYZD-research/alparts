@@ -2,6 +2,7 @@
   "format": "dirdoc/pfd",
   "version": 1,
   "target": "Dockerfile",
+  "target_hash": "sha256:2a6615b6a110196340feeb1dfb4cbafd15899496286a152313d61604966f71bf",
   "summary": "バックアップ用の道具のイメージ。データベースと同じ PostgreSQL 16 の公式イメージに、bash・GNU coreutils/tar などと、チェックサムで固定した rclone と age の公式配布物を加える",
   "overview": {
     "types": [],

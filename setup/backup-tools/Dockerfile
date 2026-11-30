@@ -5,7 +5,7 @@
 # versions backup.sh requires (rclone 1.75.1 or later, and age 1.3.0 or later
 # for its hybrid recipients). The official release files of rclone 1.75.2 and
 # age 1.3.2 are pinned by checksum.
-FROM postgres:16.15-alpine3.23@sha256:731499cca67dd6cbb34bbffbf489bda72aa31252b14bcc0eafdccbb92c4b2446
+FROM postgres:16.16-alpine3.23@sha256:9cd3f3bf488bc5b8baa92709d87b7dfd903e6f479bddc87052ffc34adcedfa06
 
 ARG TARGETARCH
 # These Alpine packages are not pinned: a build takes the current fixes of the
