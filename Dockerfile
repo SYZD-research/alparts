@@ -1,8 +1,8 @@
-FROM node:24-alpine3.23@sha256:0468540aa58203ff9e40c2aab3907c52644ab818af6176b1c70a026137dc92a2 AS build
+FROM node:24-alpine3.23@sha256:3946fb783fdce8a2812136ea694bc95c698c4f4096f3fd18568dc27a8ac389dc AS build
 
 WORKDIR /app
 # mediasoup publishes no musl worker binary, so it is built from source here.
-RUN apk add --no-cache 'libcrypto3=3.5.9-r0' 'libssl3=3.5.9-r0' \
+RUN apk add --no-cache 'libcrypto3=3.5.9-r1' 'libssl3=3.5.9-r1' \
     python3 py3-pip make gcc g++ linux-headers
 ENV MEDIASOUP_SKIP_WORKER_PREBUILT_DOWNLOAD=true
 RUN corepack enable
@@ -17,13 +17,13 @@ RUN pnpm install --frozen-lockfile \
 COPY packages ./packages
 RUN pnpm build
 
-FROM node:24-alpine3.23@sha256:0468540aa58203ff9e40c2aab3907c52644ab818af6176b1c70a026137dc92a2 AS runtime
+FROM node:24-alpine3.23@sha256:3946fb783fdce8a2812136ea694bc95c698c4f4096f3fd18568dc27a8ac389dc AS runtime
 
 ENV NODE_ENV=production \
     BIND_HOST=127.0.0.1 \
     MEDIASOUP_WORKER_BIN=/app/mediasoup-worker
 WORKDIR /app
-RUN apk add --no-cache 'libcrypto3=3.5.9-r0' 'libssl3=3.5.9-r0'
+RUN apk add --no-cache 'libcrypto3=3.5.9-r1' 'libssl3=3.5.9-r1'
 RUN corepack enable
 RUN mkdir -p /var/lib/alparts-audit && chown node:node /var/lib/alparts-audit
 
